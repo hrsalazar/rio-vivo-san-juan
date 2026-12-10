@@ -1,0 +1,60 @@
+# Datos para la estrategia (solo lectura; no publica nada en Instagram).
+# - Cada lunes: agrega seguidores y actividad de la semana a data/metrics.json (meta: 1.000 seguidores).
+# - A mano ("Run workflow"): además genera el análisis completo como archivo descargable del run.
+name: Métricas e investigación de Instagram
+
+on:
+  schedule:
+    - cron: "0 14 * * 1"   # lunes 8:00 a. m. hora de Querétaro
+  workflow_dispatch:
+    inputs:
+      research:
+        description: "Generar el análisis completo (publicaciones + cuentas de referencia)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-sync
+  cancel-in-progress: false
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Análisis completo (solo a mano)
+        if: github.event_name == 'workflow_dispatch' && inputs.research
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python scripts/ig_research.py --research "$RUNNER_TEMP/research.json"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.research
+        with:
+          name: research
+          path: ${{ runner.temp }}/research.json
+          retention-days: 7
+
+      - name: Métricas semanales
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python scripts/ig_research.py --metrics
+
+      - name: Guardar métricas
+        run: |
+          if [ -z "$(git status --porcelain -- data/metrics.json)" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/metrics.json
+          git commit -m "Métricas semanales de Instagram"
+          git pull --rebase -q
+          git push
