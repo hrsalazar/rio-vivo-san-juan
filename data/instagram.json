@@ -1,0 +1,77 @@
+{
+  "account": "riovivo.sanjuan",
+  "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
+  "threads_url": "https://www.threads.com/@riovivo.sanjuan",
+  "last_checked": "2026-12-10",
+  "last_shortcode": "DgYR9RrPuVs",
+  "stats": {
+    "as_of": "2026-11-23",
+    "cleanups": 12,
+    "participants": "~300",
+    "tonnes": 7.5,
+    "source_url": "https://www.instagram.com/riovivo.sanjuan/reel/DgG4FW6xoMR/"
+  },
+  "next_cleanup": {
+    "date": null,
+    "time": "9:00 a. m.",
+    "place": "Puente Juárez, Río San Juan, Tequisquiapan centro",
+    "rule": "Último domingo de cada mes",
+    "source_url": null
+  },
+  "posts": [
+    {
+      "shortcode": "DgYR9RrPuVs",
+      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DgYR9RrPuVs/",
+      "type": "reel",
+      "date": "2026-11-30",
+      "title": "Llegamos al punto cero",
+      "excerpt": "La PROFEPA ordenó la clausura parcial y temporal de la fosa de lixiviados del relleno sanitario. Si lo tiramos mezclado es basura; si lo separamos, es un recurso. Separa, reutiliza y composta desde casa.",
+      "image": "img/ig/DgYR9RrPuVs.jpg"
+    },
+    {
+      "shortcode": "DgG4FW6xoMR",
+      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DgG4FW6xoMR/",
+      "type": "reel",
+      "date": "2026-11-23",
+      "title": "Un año de jornadas de limpieza",
+      "excerpt": "12 jornadas, unas 300 personas y 7.5 toneladas de residuos retirados del Río San Juan. Celebramos el primer aniversario con la 12.ª jornada.",
+      "image": null
+    },
+    {
+      "shortcode": "DfZ55VvRoSN",
+      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DfZ55VvRoSN/",
+      "type": "reel",
+      "date": "2026-11-06",
+      "title": "¿Qué sabes del Libramiento Metropolitano?",
+      "excerpt": "Vecinas y vecinos de Tequisquiapan entregaron al Ayuntamiento una petición formal de información, con más de 250 firmas, sobre la autopista que cruzaría zonas cerriles con gran biodiversidad.",
+      "image": null
+    },
+    {
+      "shortcode": "DexVqeSFsQ7",
+      "url": "https://www.instagram.com/riovivo.sanjuan/p/DexVqeSFsQ7/",
+      "type": "post",
+      "date": "2026-10-21",
+      "title": "11.ª jornada mensual de limpieza",
+      "excerpt": "Un día de convivencia para caminar el río, apreciarlo y darle una manita. Lleva calzado cerrado, guantes, sombrero y agua. Al final, las tradicionales dobladitas de Doña Lupita.",
+      "image": "img/ig/DexVqeSFsQ7.jpg"
+    },
+    {
+      "shortcode": "Dd2cAOXhHhb",
+      "url": "https://www.instagram.com/riovivo.sanjuan/reel/Dd2cAOXhHhb/",
+      "type": "reel",
+      "date": "2026-09-28",
+      "title": "Casi una tonelada en la 10.ª jornada",
+      "excerpt": "Retiramos residuos de la zona de inundación y recarga que abastece los pozos del río. No es botadero: si ves a alguien tirando cascajo o basura, llama al 911 y compártenos la evidencia.",
+      "image": null
+    },
+    {
+      "shortcode": "DcuXLFLywCJ",
+      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DcuXLFLywCJ/",
+      "type": "reel",
+      "date": "2026-08-31",
+      "title": "400 kg menos en las riberas",
+      "excerpt": "La limpieza sola es una carrera contra el tiempo. Pedimos al municipio contenedores estratégicos y señalética ambiental para que locales y visitantes puedan hacer lo correcto.",
+      "image": "img/ig/DcuXLFLywCJ.jpg"
+    }
+  ]
+}

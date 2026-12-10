@@ -1,0 +1,96 @@
+# Actualiza la web con las publicaciones de @riovivo.sanjuan y la publica en GitHub Pages.
+# Corre en los servidores de GitHub: no necesita ninguna computadora encendida.
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions):
+#   IG_ACCESS_TOKEN   token de larga duración de Instagram (obligatorio)
+#   GH_SECRETS_TOKEN  token personal de GitHub con permiso "Secrets: read and write" sobre este repo
+#                     (opcional; permite renovar IG_ACCESS_TOKEN solo, cada lunes, antes de que venza a los 60 días)
+
+name: Instagram → web
+
+on:
+  schedule:
+    - cron: "15 13 * * *"   # todos los días, 7:15 a. m. hora de Querétaro (13:15 UTC)
+  workflow_dispatch: {}     # botón "Run workflow" para correrlo a mano
+  push:
+    branches: [main]        # cambios hechos a mano: solo vuelve a publicar
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: instagram-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Pillow (miniaturas)
+        run: pip install pillow==10.4.0
+
+      - name: Leer Instagram y actualizar data/instagram.json
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python scripts/sync_instagram.py
+
+      - name: Renovar el token de Instagram (lunes o a mano)
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Sin GH_SECRETS_TOKEN: renueva IG_ACCESS_TOKEN a mano antes de que cumpla 60 días."
+            exit 0
+          fi
+          if [ "$(date -u +%u)" != "1" ] && [ "$EVENT" != "workflow_dispatch" ]; then exit 0; fi
+          python scripts/sync_instagram.py --refresh-token "$RUNNER_TEMP/ig_token"
+          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ig_token"
+          rm -f "$RUNNER_TEMP/ig_token"
+
+      - name: Guardar cambios en el repositorio
+        run: |
+          if [ -z "$(git status --porcelain -- data img/ig)" ]; then echo "Sin cambios."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/instagram.json img/ig
+          git commit -m "Actualiza publicaciones de Instagram"
+          git push
+
+  deploy:
+    needs: sync
+    if: always() && (needs.sync.result == 'success' || needs.sync.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar solo los archivos de la web
+        run: |
+          mkdir _site
+          cp -r index.html css js img data _site/
+          [ -d docs ] && cp -r docs _site/ || true
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
