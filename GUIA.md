@@ -50,18 +50,17 @@ It never touches the page's fixed text, and it never overwrites a post already i
 
 ### One-time setup (about 30 minutes)
 1. **Make the Instagram account professional** (free): in the Instagram app go to *Settings → Account type and tools → Switch to professional account* (Business or Creator). The API only works with professional accounts.
-2. **Get an access token** at developers.facebook.com → My Apps → your app. *App ID* and *App Secret* (under App settings → Basic) are **not** needed: don't paste them anywhere.
-   1. If the app has no business portfolio, connect one in *App settings → Basic*. New apps only show the Instagram setup to apps owned by a portfolio.
-   2. Left menu: **Use cases** → *Manage messaging & content on Instagram* → **Customize**. If that use case isn't listed, add it with *Add use case*.
-   3. Open **API setup with Unified login** (older apps show *API setup with Instagram login* instead; either works).
-   4. *Configure your app*: **Create new configuration** → **Use this configuration**. For the redirect URL use the site address (`https://hrsalazar.github.io/rio-vivo-san-juan/`), then **Save**. The default permissions are enough.
-   5. *Generate access tokens*: **Add account** and invite @riovivo.sanjuan as an *Instagram Tester*. Accept the invite on instagram.com → Settings → Website permissions → Apps and websites → *Tester invites*.
-   6. Back in the dashboard click **Generate token**, log in as @riovivo.sanjuan and **copy the token right away**. It's shown only once. Check the configuration preview for when it expires.
-   The app can stay in *Development* mode: no App Review or business verification is needed to read your own account. Meta's official guide: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/migration-guide
+2. **Get an access token.** Checked against the real dashboard on 10 Dec 2026. The app is **"API with Login"** (App ID 1516582417200091), owned by the *riovivo.sanjuan* business portfolio. *App ID* and *App Secret* are **not** needed: don't paste them anywhere.
+   1. **Accept the tester invite** (done on the Instagram side). @riovivo.sanjuan is already invited as *Instagram Tester*, status **Pending** (dashboard → *App roles → Roles*). Log in to instagram.com as @riovivo.sanjuan → Settings → *Website permissions* → *Apps and websites* → **Tester invites** → Accept.
+   2. In the dashboard: **Use cases** → *Manage messaging & content on Instagram* → **Customize** → tab **API setup with Unified login**. ("API setup with Instagram login is not available for newer apps", as the dashboard itself says.)
+   3. **1. Configure your app** → **Create new configuration**. It uses a *System-user access token (SUAT)* with **Expiration: Never**. The website only needs *instagram_basic*; the other default permissions (ads, messages, comments, publishing) aren't used and can be removed if offered.
+   4. **Redirect URL**: select `https://hrsalazar.github.io/rio-vivo-san-juan` (already registered) → **Save**.
+   5. **2. Generate access tokens** → add @riovivo.sanjuan → **Generate token** → log in → **copy the token right away** (it's shown only once).
+   Ignore *3. Configure webhooks*. *4. Complete App Review* is only needed to read *other* people's accounts; in Development mode the app can read accounts that have a role on it, which is ours. If the first run fails with a permissions error, that assumption is wrong and App Review is needed: paste the error to Claude.
 3. **GitHub repository:** done, at github.com/hrsalazar/rio-vivo-san-juan.
 4. In the repo, go to *Settings → Secrets and variables → Actions → New repository secret*, name it `IG_ACCESS_TOKEN` and paste the token.
    If a run fails saying it can't find the account, add a secret `IG_USER_ID` with the account's numeric id (shown next to the account in the dashboard).
-5. **Optional (auto-renewal, older "Instagram login" tokens only):** create a fine-grained personal access token at github.com/settings/personal-access-tokens. Give it access to this repo only, with the permission *Secrets: Read and write*. Save it as a second secret, `GH_SECRETS_TOKEN`. The Action then renews the Instagram token every Monday. Tokens from *Unified login* follow the expiry shown in Meta's configuration preview instead. If yours expires, repeat step 2.6 and update the secret.
+5. **No renewal needed:** the Unified-login token never expires. Generate a new one only if someone removes the app's access or changes the Instagram password, then update the `IG_ACCESS_TOKEN` secret.
 6. Pages is already set to publish from GitHub Actions.
 7. Go to *Actions → "Instagram → web" → Run workflow* to test it. The site will be at `https://<user>.github.io/<repo>/`, or on your own domain if you add one under Settings → Pages.
 

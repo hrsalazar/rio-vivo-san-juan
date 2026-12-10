@@ -4,8 +4,9 @@
 # Secretos del repositorio (Settings → Secrets and variables → Actions):
 #   IG_ACCESS_TOKEN   token de acceso de Instagram generado en el panel de Meta (obligatorio)
 #   IG_USER_ID        id de la cuenta de Instagram (opcional; solo si el script no lo encuentra solo)
-#   GH_SECRETS_TOKEN  token personal de GitHub con permiso "Secrets: read and write" sobre este repo
-#                     (opcional; permite renovar IG_ACCESS_TOKEN solo, cada lunes, antes de que venza a los 60 días)
+#   GH_SECRETS_TOKEN  opcional, solo para tokens antiguos de "Instagram login" (vencen a los 60 días):
+#                     token personal de GitHub con permiso "Secrets: read and write" para renovarlo cada lunes.
+#                     Los tokens de "Unified login" (apps nuevas) no vencen y no lo necesitan.
 
 name: Instagram → web
 
@@ -52,7 +53,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::Sin GH_SECRETS_TOKEN: renueva IG_ACCESS_TOKEN a mano antes de que cumpla 60 días."
+            echo "Sin GH_SECRETS_TOKEN: no se intenta renovar (los tokens de Unified login no vencen)."
             exit 0
           fi
           if [ "$(date -u +%u)" != "1" ] && [ "$EVENT" != "workflow_dispatch" ]; then exit 0; fi
