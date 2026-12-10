@@ -5,11 +5,11 @@
   "last_checked": "2026-12-10",
   "last_shortcode": "DgYR9RrPuVs",
   "stats": {
-    "as_of": "2026-11-23",
+    "as_of": "2026-11-24",
     "cleanups": 12,
     "participants": "~300",
     "tonnes": 7.5,
-    "source_url": "https://www.instagram.com/riovivo.sanjuan/reel/DgG4FW6xoMR/"
+    "source_url": "https://www.instagram.com/reel/DgG4FW6xoMR/"
   },
   "next_cleanup": {
     "date": null,
@@ -65,6 +65,24 @@
       "image": null
     },
     {
+      "shortcode": "DdrXvGIFkHI",
+      "url": "https://www.instagram.com/p/DdrXvGIFkHI/",
+      "type": "post",
+      "date": "2026-09-24",
+      "title": "Ya viene la Jornada mensual de limpieza del río San Juan.",
+      "excerpt": "El día de convivencia entre amigos y amigas, personas de Tequisquiapan y municipios vecinos de Tequisquiapan, colaboramos para mantener la belleza de los espacios naturales. La cita, domingo 27 de septiembre, 9 am en el conocido Puente de…",
+      "image": "img/ig/DdrXvGIFkHI.jpg"
+    },
+    {
+      "shortcode": "DczT6QSSvW9",
+      "url": "https://www.instagram.com/reel/DczT6QSSvW9/",
+      "type": "reel",
+      "date": "2026-09-02",
+      "title": "Acompáñenos a ver esta nueva historia, algo de lo que se…",
+      "excerpt": "Jornada mensual de limpieza del río San Juan. Disfrutamos más en espacios limpios y cuidados, pero esa es una labor de todas y todos. Cuidemos Tequis en comunidad, si visitas o pasas por cualquier lugar, deja tu huella positiva, dejándolo…",
+      "image": "img/ig/DczT6QSSvW9.jpg"
+    },
+    {
       "shortcode": "DcuXLFLywCJ",
       "url": "https://www.instagram.com/riovivo.sanjuan/reel/DcuXLFLywCJ/",
       "type": "reel",
@@ -72,6 +90,42 @@
       "title": "400 kg menos en las riberas",
       "excerpt": "La limpieza sola es una carrera contra el tiempo. Pedimos al municipio contenedores estratégicos y señalética ambiental para que locales y visitantes puedan hacer lo correcto.",
       "image": "img/ig/DcuXLFLywCJ.jpg"
+    },
+    {
+      "shortcode": "Dcqu-94yoHo",
+      "url": "https://www.instagram.com/reel/Dcqu-94yoHo/",
+      "type": "reel",
+      "date": "2026-08-30",
+      "title": "¡Victoria ciudadana y ambiental para",
+      "excerpt": "Tequisquiapan! El pasado 26 de agosto marcamos un precedente histórico. La fuerza de la gente, respaldada por nuestras autoridades, hizo valer la legalidad frente a la avaricia inmobiliaria. Por votación unánime, el Ayuntamiento en sesión…",
+      "image": "img/ig/Dcqu-94yoHo.jpg"
+    },
+    {
+      "shortcode": "Dcm4Hu8jctG",
+      "url": "https://www.instagram.com/p/Dcm4Hu8jctG/",
+      "type": "post",
+      "date": "2026-08-29",
+      "title": "¡Jornada de Limpieza Mensual en el Río San Juan!",
+      "excerpt": "¡Te invitamos a ser parte de este gran esfuerzo colectivo! Únete a nosotros en la novena jornada de limpieza para cuidar y preservar nuestro valioso ecosistema. Fecha: Domingo 30 de Agosto Hora: 9:00 AM a 11:00 AM Punto de Encuentro…",
+      "image": "img/ig/Dcm4Hu8jctG.jpg"
+    },
+    {
+      "shortcode": "Db91_t8S1Hk",
+      "url": "https://www.instagram.com/reel/Db91_t8S1Hk/",
+      "type": "reel",
+      "date": "2026-08-13",
+      "title": "Anatomía del despojo hídrico en el estado de Querétaro.",
+      "excerpt": "Reel 7 de 7 Ve el documental completo en el canal de Centinela en YouTube, suscríbete y dale like.",
+      "image": "img/ig/Db91_t8S1Hk.jpg"
+    },
+    {
+      "shortcode": "Db91ao9SsVj",
+      "url": "https://www.instagram.com/reel/Db91ao9SsVj/",
+      "type": "reel",
+      "date": "2026-08-13",
+      "title": "¿Quién está detrás del proyecto?",
+      "excerpt": "Reel 6 de 7 Ve el documental completo en el canal de Centinela en YouTube, suscríbete y dale like.",
+      "image": "img/ig/Db91ao9SsVj.jpg"
     }
   ]
 }
