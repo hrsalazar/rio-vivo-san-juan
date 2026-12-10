@@ -1,0 +1,22 @@
+# Comprobación manual y de solo lectura del token de Instagram:
+# qué cuenta ve, si puede leer publicaciones y si tiene permiso para publicar. No publica ni cambia nada.
+name: Comprobar token de Instagram
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comprobar permisos (solo lectura)
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python scripts/sync_instagram.py --check

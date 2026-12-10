@@ -95,6 +95,47 @@ def fetch_media(token):
     sys.exit("No se pudieron leer las publicaciones de Instagram:\n  " + "\n  ".join(errors))
 
 
+def check_token(token):
+    """Comprobación de solo lectura: ¿qué cuenta ve el token y puede publicar?
+    content_publishing_limit solo responde si el token tiene instagram_content_publish. No publica nada."""
+    qa = urllib.parse.urlencode({"access_token": token})
+    ok_read = ok_publish = False
+    # 1) ¿Qué cuenta y por qué servidor?
+    routes = []
+    try:
+        me = http_get(f"{API}/me?fields=user_id,username&{qa}")
+        routes.append(("graph.instagram.com", API, me.get("user_id") or me.get("id"), me.get("username")))
+    except urllib.error.HTTPError as e:
+        print("graph.instagram.com /me: no aplica " + _api_error(e)[:160])
+    try:
+        accts = http_get(f"{FB_API}/me/assigned_instagram_accounts?fields=id,username&{qa}").get("data", [])
+        for a in accts:
+            routes.append(("graph.facebook.com", FB_API, a.get("id"), a.get("username")))
+    except urllib.error.HTTPError as e:
+        print("graph.facebook.com assigned_instagram_accounts: no aplica " + _api_error(e)[:160])
+    if not routes:
+        sys.exit("RESULTADO: el token no da acceso a ninguna cuenta de Instagram.")
+    for host, base, uid, user in routes:
+        print(f"\nCuenta vista por {host}: @{user} (id {uid})")
+        q = urllib.parse.urlencode({"fields": "id", "limit": 1, "access_token": token})
+        try:
+            http_get(f"{base}/{uid}/media?{q}")
+            print("  Leer publicaciones: SÍ")
+            ok_read = True
+        except urllib.error.HTTPError as e:
+            print("  Leer publicaciones: NO " + _api_error(e)[:200])
+        q = urllib.parse.urlencode({"fields": "config,quota_usage", "access_token": token})
+        try:
+            lim = http_get(f"{base}/{uid}/content_publishing_limit?{q}").get("data", [{}])[0]
+            cfg = lim.get("config", {})
+            print(f"  Publicar: SÍ — usadas {lim.get('quota_usage', 0)} de {cfg.get('quota_total', '?')} "
+                  f"publicaciones por API en {int(cfg.get('quota_duration', 0)) // 3600 or '?'} h")
+            ok_publish = True
+        except urllib.error.HTTPError as e:
+            print("  Publicar: NO " + _api_error(e)[:300])
+    print(f"\nRESULTADO: leer={'sí' if ok_read else 'no'}, publicar={'sí' if ok_publish else 'no'} (no se publicó nada)")
+
+
 def refresh_token(token, out_path):
     """Solo los tokens de Instagram Login vencen a los 60 días y se renuevan así.
     Los tokens de Unified Login no usan este método: si falla, no se cambia nada."""
@@ -248,9 +289,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh-token", metavar="ARCHIVO")
     ap.add_argument("--from-file", metavar="RESPUESTA_JSON")
+    ap.add_argument("--check", action="store_true", help="comprueba permisos del token sin cambiar nada")
     args = ap.parse_args()
 
     token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if args.check:
+        if not token:
+            sys.exit("Falta IG_ACCESS_TOKEN.")
+        return check_token(token)
     if args.refresh_token:
         if not token:
             sys.exit("Falta IG_ACCESS_TOKEN.")
