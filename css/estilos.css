@@ -168,6 +168,8 @@ h1{font-size:clamp(46px,7.4vw,108px);line-height:.95;max-width:12ch}
 .wins-list time{display:block;font-weight:800;font-size:14px;color:var(--blue);margin-bottom:6px}
 .wins-list h3{font-size:22px;margin-bottom:8px;padding-right:28px}
 .wins-list p{margin:0;font-size:16px;color:var(--ink-2)}
+.wins-press{margin-top:28px;margin-bottom:0;line-height:1.7}
+.wins-press a{color:var(--blue)}
 .wins-list a{font-weight:800;color:var(--blue)}
 .wins-list .wins-wide{grid-column:span 2;background:var(--blue);color:#fff}
 .wins-list .wins-wide time{color:var(--turq)}

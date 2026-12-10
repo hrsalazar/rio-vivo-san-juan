@@ -50,14 +50,6 @@
 
   const SPLASH = ["#00e2c0", "#ff4f62", "#ffd23f", "#d95fd8", "#00c3f5", "#ff8a1f"];
 
-  /* ================= PDF DEL PROYECTO =================
-     Los enlaces al PDF se ocultan hasta que exista docs/proyecto-rio-san-juan.pdf */
-  const pdfLinks = document.querySelectorAll(".pdf-link");
-  const pdfHref = "docs/proyecto-rio-san-juan.pdf";
-  fetch(pdfHref, { method: "HEAD" })
-    .then((r) => { if (!r.ok) throw 0; })
-    .catch(() => pdfLinks.forEach((el) => (el.hidden = true)));
-
   /* ================= INSTAGRAM: feed, cifras y próxima jornada =================
      Todo viene de data/instagram.json, que actualiza la tarea programada. */
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
