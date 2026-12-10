@@ -1,7 +1,7 @@
 {
   /* ================= DATOS (editar aquí) ================= */
   const WHATSAPP = "https://chat.whatsapp.com/D2UX41I4ZqY35cYpdnfbaq";
-  const SITE = location.protocol.startsWith("http") ? location.origin + location.pathname : "https://riovivosanjuan.lovable.app/";
+  const SITE = /riovivosanjuan\.org$|github\.io$/.test(location.hostname) ? "https://riovivosanjuan.org/" : (location.protocol.startsWith("http") ? location.origin + location.pathname : "https://riovivosanjuan.org/");
   const TAG = "#RíoVivoSanJuan";
 
   const COMITES = [

@@ -22,7 +22,7 @@ It's plain HTML, CSS and JS. There's no build step and nothing to install.
 
 1. **GitHub Pages** (recommended): it's free, and the daily Instagram Action publishes there automatically. See "One-time setup" below.
 2. **Netlify Drop** for a quick preview: go to app.netlify.com/drop and drag the `rio-vivo-san-juan` folder onto the page. It won't pick up Instagram updates by itself.
-3. Buy a short domain, such as `riovivosanjuan.org` or `riovivo.mx` (about $15 USD a year), and connect it under the repo's Settings → Pages. A real domain makes people trust the link more when it's shared on WhatsApp.
+3. **Domain:** done. **riovivosanjuan.org** is connected under the repo's Settings → Pages, with a free HTTPS certificate (renewed automatically by GitHub) and *Enforce HTTPS* on. Keep the DNS records at the registrar as they are.
 
 ### Before launch
 - **Photos:** done. The three photos are saved in `img/` and the site no longer depends on Lovable for them.
@@ -62,7 +62,7 @@ It never touches the page's fixed text, and it never overwrites a post already i
    If a run fails saying it can't find the account, add a secret `IG_USER_ID` with the account's numeric id (shown next to the account in the dashboard).
 5. **No renewal needed:** the Unified-login token never expires. Generate a new one only if someone removes the app's access or changes the Instagram password, then update the `IG_ACCESS_TOKEN` secret.
 6. Pages is already set to publish from GitHub Actions.
-7. Go to *Actions → "Instagram → web" → Run workflow* to test it. The site will be at `https://<user>.github.io/<repo>/`, or on your own domain if you add one under Settings → Pages.
+7. Go to *Actions → "Instagram → web" → Run workflow* to test it. The site is at **https://riovivosanjuan.org** (custom domain with HTTPS enforced; the github.io address redirects there).
 
 ### Good to know
 - If the token is missing or expired, the run fails with a clear message and GitHub emails the repo owner. The site stays online with the last data.
