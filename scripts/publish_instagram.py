@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""
+Publica en @riovivo.sanjuan las publicaciones APROBADAS de la carpeta posts/.
+
+Cada publicación vive en posts/<AAAA-MM-DD-tema>/ con:
+  post.json   {"publish_at": "2026-12-15T19:00", "type": "carousel"|"image", "caption": "...",
+               "alt": ["...", ...], "images": ["slide-01.png", ...], "collaborators": ["cuenta"],
+               "status": "scheduled"}
+  imágenes    PNG o JPG. Al publicar la web se convierten a JPG en
+              https://riovivosanjuan.org/posts/<carpeta>/<nombre>.jpg (la API solo acepta JPEG).
+
+Solo se publica lo que está en el repositorio con status "scheduled" y cuya hora
+(publish_at, hora de Querétaro, UTC-6) ya pasó. Estar en posts/ = estar aprobado.
+
+Uso:
+  python scripts/publish_instagram.py                 # publica lo que toque (máximo 2 por corrida)
+  python scripts/publish_instagram.py --dry-run       # crea los contenedores y espera a que estén listos, NO publica
+  python scripts/publish_instagram.py --dry-run --test-image URL   # prueba de punta a punta con una imagen pública
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from sync_instagram import FB_API, ROOT, _api_error, http_get  # noqa: E402
+
+POSTS = ROOT / "posts"
+SITE = "https://riovivosanjuan.org"
+QRO = dt.timezone(dt.timedelta(hours=-6))  # Querétaro no usa horario de verano desde 2022
+MAX_PER_RUN = 2
+MAX_ATTEMPTS = 3
+
+
+def http_post(url, params):
+    data = urllib.parse.urlencode(params).encode()
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "rio-vivo-publish/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def ig_user_id(token):
+    uid = os.environ.get("IG_USER_ID", "").strip()
+    if uid:
+        return uid
+    q = urllib.parse.urlencode({"fields": "id,username", "access_token": token})
+    accts = http_get(f"{FB_API}/me/assigned_instagram_accounts?{q}").get("data", [])
+    if not accts:
+        sys.exit("El token no tiene ninguna cuenta de Instagram asignada.")
+    return accts[0]["id"]
+
+
+def quota(uid, token):
+    q = urllib.parse.urlencode({"fields": "quota_usage,config", "access_token": token})
+    d = http_get(f"{FB_API}/{uid}/content_publishing_limit?{q}").get("data", [{}])[0]
+    used, total = d.get("quota_usage", 0), d.get("config", {}).get("quota_total", 100)
+    print(f"Cuota de publicación: {used}/{total} en las últimas 24 h")
+    return total - used
+
+
+def url_ok(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "rio-vivo-publish/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200 and "image/jpeg" in r.headers.get("Content-Type", "")
+    except Exception:
+        return False
+
+
+def create_container(uid, token, params):
+    """Crea un contenedor; si la API no reconoce alt_text, reintenta sin él."""
+    p = dict(params, access_token=token)
+    try:
+        return http_post(f"{FB_API}/{uid}/media", p)["id"]
+    except urllib.error.HTTPError as e:
+        msg = _api_error(e)
+        if "alt_text" in p and "alt_text" in msg:
+            p.pop("alt_text")
+            return http_post(f"{FB_API}/{uid}/media", p)["id"]
+        raise RuntimeError("crear contenedor " + msg) from None
+
+
+def wait_ready(cid, token, timeout=180):
+    q = urllib.parse.urlencode({"fields": "status_code,status", "access_token": token})
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        d = http_get(f"{FB_API}/{cid}?{q}")
+        code = d.get("status_code")
+        if code == "FINISHED":
+            return
+        if code in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"contenedor {code}: {d.get('status', '')}")
+        time.sleep(5)
+    raise RuntimeError("el contenedor no estuvo listo a tiempo")
+
+
+def build(uid, token, urls, caption, alts, collaborators):
+    """Devuelve el id del contenedor final, ya en FINISHED."""
+    extra = {}
+    if collaborators:
+        extra["collaborators"] = json.dumps(collaborators)
+    if len(urls) == 1:
+        p = {"image_url": urls[0], "caption": caption, **extra}
+        if alts:
+            p["alt_text"] = alts[0]
+        cid = create_container(uid, token, p)
+    else:
+        children = []
+        for i, u in enumerate(urls):
+            p = {"image_url": u, "is_carousel_item": "true"}
+            if i < len(alts):
+                p["alt_text"] = alts[i]
+            c = create_container(uid, token, p)
+            wait_ready(c, token)
+            children.append(c)
+        cid = create_container(uid, token, {"media_type": "CAROUSEL", "children": ",".join(children),
+                                            "caption": caption, **extra})
+    wait_ready(cid, token)
+    return cid
+
+
+def publish(uid, token, cid):
+    try:
+        mid = http_post(f"{FB_API}/{uid}/media_publish", {"creation_id": cid, "access_token": token})["id"]
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("publicar " + _api_error(e)) from None
+    q = urllib.parse.urlencode({"fields": "permalink", "access_token": token})
+    return mid, http_get(f"{FB_API}/{mid}?{q}").get("permalink", "")
+
+
+def due_posts(now):
+    out = []
+    for f in sorted(POSTS.glob("*/post.json")):
+        p = json.loads(f.read_text(encoding="utf-8"))
+        if p.get("status") != "scheduled":
+            continue
+        at = dt.datetime.fromisoformat(p["publish_at"])
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=QRO)
+        if at <= now:
+            out.append((at, f, p))
+    return sorted(out)
+
+
+def image_urls(folder, p):
+    return [f"{SITE}/posts/{folder.name}/{pathlib.Path(n).stem}.jpg" for n in p["images"]]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="crea contenedores pero no publica")
+    ap.add_argument("--test-image", help="URL pública de una imagen JPEG para probar (solo con --dry-run)")
+    a = ap.parse_args()
+    if a.test_image and not a.dry_run:
+        sys.exit("--test-image solo se permite con --dry-run.")
+
+    now = dt.datetime.now(QRO)
+    todo = [] if a.test_image else due_posts(now)
+    if not todo and not a.test_image:
+        print(f"{now:%Y-%m-%d %H:%M} (Querétaro): nada pendiente de publicar.")
+        return
+
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not token:
+        sys.exit("Falta IG_ACCESS_TOKEN.")
+    try:
+        uid = ig_user_id(token)
+        left = quota(uid, token)
+    except urllib.error.HTTPError as e:
+        sys.exit("No se pudo leer la cuenta: " + _api_error(e))
+
+    if a.test_image:
+        cid = build(uid, token, [a.test_image], "Prueba (no se publica)", ["Prueba"], [])
+        print(f"PRUEBA OK: contenedor {cid} listo (FINISHED). No se publicó nada.")
+        return
+
+    if left <= 0:
+        sys.exit("Sin cuota de publicación disponible: se intentará en la próxima corrida.")
+
+    done, failed = 0, 0
+    for at, f, p in todo[:min(MAX_PER_RUN, left)]:
+        folder = f.parent
+        urls = image_urls(folder, p)
+        if not urls or not all(url_ok(u) for u in urls):
+            print(f"{folder.name}: las imágenes aún no están en {SITE} (¿falta publicar la web?). Se reintenta luego.")
+            continue
+        try:
+            cid = build(uid, token, urls, p["caption"], p.get("alt", []), p.get("collaborators", []))
+            if a.dry_run:
+                print(f"{folder.name}: contenedor {cid} listo (FINISHED). --dry-run: NO se publicó.")
+                continue
+            mid, link = publish(uid, token, cid)
+            p.update(status="published", media_id=mid, permalink=link,
+                     published_at=dt.datetime.now(QRO).isoformat(timespec="minutes"))
+            p.pop("last_error", None)
+            print(f"{folder.name}: PUBLICADO {link}")
+            done += 1
+        except (RuntimeError, urllib.error.HTTPError, urllib.error.URLError) as e:
+            msg = _api_error(e) if isinstance(e, urllib.error.HTTPError) else str(e)
+            p["attempts"] = p.get("attempts", 0) + 1
+            p["last_error"] = msg[:300]
+            if p["attempts"] >= MAX_ATTEMPTS:
+                p["status"] = "error"
+            print(f"{folder.name}: ERROR (intento {p['attempts']}): {msg[:300]}")
+            failed += 1
+        f.write_text(json.dumps(p, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Publicadas: {done} · con error: {failed}")
+    if failed and not done:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

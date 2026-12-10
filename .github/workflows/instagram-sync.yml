@@ -90,6 +90,15 @@ jobs:
           [ -d docs ] && cp -r docs _site/ || true
           touch _site/.nojekyll
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Imágenes de posts/ en JPEG (las usa la publicación automática)
+        run: |
+          pip install pillow==10.4.0
+          python scripts/build_post_images.py _site
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

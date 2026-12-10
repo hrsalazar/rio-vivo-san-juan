@@ -1,0 +1,63 @@
+# Publica en Instagram las publicaciones APROBADAS de posts/ cuando llega su hora.
+# Corre cada hora en los servidores de GitHub; si no hay nada pendiente, termina en segundos.
+# Estar en posts/ con "status": "scheduled" = estar aprobado. Para cancelar, borra la carpeta
+# o cambia el status a "cancelled" antes de la hora.
+
+name: Instagram ← publicar aprobadas
+
+on:
+  schedule:
+    - cron: "5 * * * *"       # cada hora, al minuto 5
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Prueba: crea los contenedores pero NO publica"
+        type: boolean
+        default: true
+      test_image:
+        description: "Solo prueba: URL pública de una imagen JPEG (vacío = usar posts/)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-sync
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Publicar lo que toque
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          TEST_IMAGE: ${{ inputs.test_image }}
+        run: |
+          if [ -n "$TEST_IMAGE" ]; then
+            python scripts/publish_instagram.py --dry-run --test-image "$TEST_IMAGE"
+          elif [ "$DRY" = "true" ]; then
+            python scripts/publish_instagram.py --dry-run
+          else
+            python scripts/publish_instagram.py
+          fi
+
+      - name: Guardar el estado (enlace de la publicación)
+        if: always()
+        run: |
+          if [ -z "$(git status --porcelain -- posts)" ]; then echo "Sin cambios."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts
+          git commit -m "Instagram: estado de publicaciones"
+          git pull --rebase
+          git push
