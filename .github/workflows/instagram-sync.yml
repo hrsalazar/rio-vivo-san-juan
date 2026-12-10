@@ -2,7 +2,8 @@
 # Corre en los servidores de GitHub: no necesita ninguna computadora encendida.
 #
 # Secretos del repositorio (Settings → Secrets and variables → Actions):
-#   IG_ACCESS_TOKEN   token de larga duración de Instagram (obligatorio)
+#   IG_ACCESS_TOKEN   token de acceso de Instagram generado en el panel de Meta (obligatorio)
+#   IG_USER_ID        id de la cuenta de Instagram (opcional; solo si el script no lo encuentra solo)
 #   GH_SECRETS_TOKEN  token personal de GitHub con permiso "Secrets: read and write" sobre este repo
 #                     (opcional; permite renovar IG_ACCESS_TOKEN solo, cada lunes, antes de que venza a los 60 días)
 
@@ -41,6 +42,7 @@ jobs:
       - name: Leer Instagram y actualizar data/instagram.json
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
         run: python scripts/sync_instagram.py
 
       - name: Renovar el token de Instagram (lunes o a mano)
@@ -54,8 +56,9 @@ jobs:
             exit 0
           fi
           if [ "$(date -u +%u)" != "1" ] && [ "$EVENT" != "workflow_dispatch" ]; then exit 0; fi
-          python scripts/sync_instagram.py --refresh-token "$RUNNER_TEMP/ig_token"
-          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ig_token"
+          if python scripts/sync_instagram.py --refresh-token "$RUNNER_TEMP/ig_token"; then
+            gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ig_token"
+          fi
           rm -f "$RUNNER_TEMP/ig_token"
 
       - name: Guardar cambios en el repositorio

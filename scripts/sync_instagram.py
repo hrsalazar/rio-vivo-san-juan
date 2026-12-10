@@ -36,6 +36,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "instagram.json"
 IGDIR = ROOT / "img" / "ig"
 API = "https://graph.instagram.com"
+FB_API = "https://graph.facebook.com/v27.0"
+ACCOUNT = "riovivo.sanjuan"
 MAX_POSTS = 12
 FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp"
 
@@ -58,19 +60,51 @@ def http_get(url, binary=False, timeout=30):
     return body if binary else json.loads(body.decode("utf-8"))
 
 
+def _api_error(e):
+    # El cuerpo del error de la API no incluye el token; se muestra para diagnosticar.
+    return f"({e.code}) {e.read().decode('utf-8', 'replace')[:300]}"
+
+
 def fetch_media(token):
+    """Lee las publicaciones con cualquiera de los dos tipos de token de Meta:
+    1) Instagram Login (apps antiguas): graph.instagram.com/me/media
+    2) Unified Login (apps nuevas, token de 'Business Integration System User'):
+       graph.facebook.com/{ig-user-id}/media, con el id de IG_USER_ID o de /me/assigned_instagram_accounts
+    """
     q = urllib.parse.urlencode({"fields": FIELDS, "limit": 25, "access_token": token})
-    try:
-        return http_get(f"{API}/me/media?{q}").get("data", [])
-    except urllib.error.HTTPError as e:
-        # El cuerpo del error de la API no incluye el token; se muestra para diagnosticar.
-        detail = e.read().decode("utf-8", "replace")[:400]
-        sys.exit(f"Error de la API de Instagram ({e.code}): {detail}")
+    errors = []
+    ig_user = os.environ.get("IG_USER_ID", "").strip()
+    if not ig_user:
+        try:
+            return http_get(f"{API}/me/media?{q}").get("data", [])
+        except urllib.error.HTTPError as e:
+            errors.append("graph.instagram.com " + _api_error(e))
+        try:
+            qa = urllib.parse.urlencode({"access_token": token})
+            accts = http_get(f"{FB_API}/me/assigned_instagram_accounts?{qa}").get("data", [])
+            ig_user = next((a["id"] for a in accts if a.get("username") == ACCOUNT), accts[0]["id"] if accts else "")
+            if not ig_user:
+                errors.append("graph.facebook.com: el token no tiene cuentas de Instagram asignadas")
+        except urllib.error.HTTPError as e:
+            errors.append("graph.facebook.com assigned_instagram_accounts " + _api_error(e))
+    if ig_user:
+        try:
+            return http_get(f"{FB_API}/{ig_user}/media?{q}").get("data", [])
+        except urllib.error.HTTPError as e:
+            errors.append(f"graph.facebook.com/{ig_user}/media " + _api_error(e))
+    sys.exit("No se pudieron leer las publicaciones de Instagram:\n  " + "\n  ".join(errors))
 
 
 def refresh_token(token, out_path):
+    """Solo los tokens de Instagram Login vencen a los 60 días y se renuevan así.
+    Los tokens de Unified Login no usan este método: si falla, no se cambia nada."""
     q = urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": token})
-    res = http_get(f"{API}/refresh_access_token?{q}")
+    try:
+        res = http_get(f"{API}/refresh_access_token?{q}")
+    except urllib.error.HTTPError as e:
+        print("Este token no se renueva por esta vía (normal en apps nuevas de Unified Login); "
+              "revisa su vencimiento en el panel de Meta. Detalle: " + _api_error(e))
+        sys.exit(3)
     new = res.get("access_token")
     if not new:
         sys.exit("No se pudo renovar el token.")
