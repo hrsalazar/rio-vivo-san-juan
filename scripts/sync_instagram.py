@@ -159,6 +159,9 @@ def title_and_excerpt(raw):
         return "Nueva publicación", "Mira la publicación completa en Instagram."
     first = lines[0]
     rest = lines[1:]
+    # el título quedó partido por un salto de línea ("¡Victoria ciudadana y ambiental para" / "Tequisquiapan!")
+    while rest and not re.search(r"[.!?:…]$", first) and len(first) + len(rest[0]) < 110:
+        first = f"{first} {rest.pop(0)}"
     if len(first) > 70:  # primera línea larga: usa su primera oración como título
         parts = re.split(r"(?<=[.!?])\s+", first, maxsplit=1)
         first, rest = parts[0], ([parts[1]] if len(parts) > 1 else []) + rest
