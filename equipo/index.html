@@ -35,6 +35,7 @@
     <img src="../img/logo.png" alt="" width="44" height="44">
     <h1>Borradores</h1>
     <label class="who">Tu nombre <input id="who" type="text" maxlength="30" placeholder="para el historial"></label>
+    <button class="btn btn-ghost" type="button" id="learn-btn">Aprendizaje</button>
     <button class="btn btn-ghost" type="button" id="refresh">Actualizar</button>
     <button class="btn btn-ghost" type="button" id="logout">Salir</button>
   </header>
@@ -44,6 +45,14 @@
   <p class="fine wrap">Las horas son de Querétaro. Lo aprobado se publica solo, a su hora, desde la cola de publicación. Lo rechazado o en espera no se publica.</p>
 </div>
 
+<!-- Aprendizaje -->
+<div id="learn" class="learn" hidden>
+  <header class="top">
+    <button class="btn btn-ghost" type="button" id="learn-back">← Volver</button>
+    <h1>Lo que vamos aprendiendo</h1>
+  </header>
+  <div class="wrap" id="learn-body" aria-live="polite"></div>
+</div>
 <!-- Detalle -->
 <div id="detail" class="detail" hidden>
   <header class="top">

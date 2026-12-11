@@ -25,6 +25,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -32,6 +33,8 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+MAX_HASHTAGS = 5  # límite de Instagram desde diciembre de 2025
+
 from sync_instagram import FB_API, ROOT, _api_error, http_get  # noqa: E402
 
 POSTS = ROOT / "posts"
@@ -217,6 +220,11 @@ def main():
     for at, f, p in todo[:min(MAX_PER_RUN, left)]:
         folder = f.parent
         reel = p.get("type") == "reel"
+        tags = {h.lower() for h in re.findall(r"#\w+", p.get("caption", ""))}
+        if len(tags) > MAX_HASHTAGS:
+            print(f"{folder.name}: tiene {len(tags)} hashtags; Instagram acepta {MAX_HASHTAGS}. Quiten algunos del texto. No se publicó.")
+            failed += 1
+            continue
         if reel:
             vurl, curl = reel_urls(folder, p)
             ready = url_ok(vurl, "video/mp4") and (curl is None or url_ok(curl))

@@ -153,3 +153,13 @@ The team reviews drafts at **riovivosanjuan.org/equipo** with one shared passwor
 - Overflow on 19 Sep 2021; up to 1.30 m of water in central Tequisquiapan; 124 homes damaged in colonia La Rueda; a flow of 216.7 m³/s forecast for 1 Oct. Sources: ADN40, UnoTV.
 - The latest public water-quality studies we found are from 2015, and some communities have no treatment plant. Source: agua.org.mx.
 - If the NGO has more recent measurements, put them in. Their own data will always beat press figures.
+
+
+## Learning loop (daily)
+
+Every morning, after the Instagram sync, `scripts/aprende.py` reads (read-only) our posts, follower count, comments and posts that tag us. It compares each post with the account's normal level at the time, works out which hashtags, tagged accounts, formats, topics, days and times do better, and spots accounts that interact with us or appear next to us.
+
+- `aprendizaje/historial.json` (public): only our own posts' public numbers. No names.
+- `equipo/datos/aprendizaje.bin`: the full report, encrypted with the team's public key (`aprendizaje/publica.pem`). Only the team page can open it, with the team password, under **Aprendizaje**.
+- If the step fails, the site still updates. Permissions it can use if the Meta app has them: `instagram_manage_comments` (comments and tags) and `instagram_manage_insights` (reach, saves, shares).
+- The publisher refuses posts with more than 5 hashtags (Instagram's limit since December 2025).

@@ -89,3 +89,21 @@ summary{font-weight:800;cursor:pointer}
 .badge.b-reel{background:var(--orchid);color:#fff}
 .card .tags{display:flex;gap:6px;flex-wrap:wrap}
 .guion{padding-left:22px;margin:8px 0 0;display:grid;gap:6px;font-size:15px}
+
+/* aprendizaje */
+.learn{min-height:100svh;background:var(--sky)}
+.lcard{background:#fff;border-radius:20px;padding:18px 20px;margin:16px 0}
+.lcard h2{font-size:22px;margin-bottom:8px}
+.lcard h3{font:800 15px var(--text);margin:16px 0 6px;color:var(--blue)}
+.lbig{font:800 32px var(--display);margin:4px 0}
+.lbar{height:14px;border-radius:999px;background:#e7ecf6;overflow:hidden}
+.lbar div{height:100%;background:linear-gradient(90deg,var(--turq),var(--blue))}
+.ltable{border-collapse:collapse;width:100%;max-width:640px;font-size:14px}
+.ltable th,.ltable td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.ltable th{font-size:12px;color:var(--ink-2)}
+.up{color:#0a7a52;font-weight:800}
+.down{color:#c4142b;font-weight:800}
+.lposts{padding-left:20px;display:grid;gap:6px}
+.lchips{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.lchips li{background:var(--sky);border-radius:999px;padding:4px 12px}
+.lcard a{color:var(--blue);font-weight:700}

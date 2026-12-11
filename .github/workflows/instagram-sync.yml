@@ -46,6 +46,16 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
         run: python scripts/sync_instagram.py
 
+      - name: Aprender de publicaciones, comentarios y etiquetas
+        # Solo lectura. Si algo falla, la web se actualiza igual.
+        continue-on-error: true
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          pip install cryptography==43.0.3
+          python scripts/aprende.py
+
       - name: Renovar el token de Instagram (lunes o a mano)
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -64,11 +74,12 @@ jobs:
 
       - name: Guardar cambios en el repositorio
         run: |
-          if [ -z "$(git status --porcelain -- data img/ig)" ]; then echo "Sin cambios."; exit 0; fi
+          if [ -z "$(git status --porcelain -- data img/ig aprendizaje equipo/datos/aprendizaje.bin)" ]; then echo "Sin cambios."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/instagram.json img/ig
-          git commit -m "Actualiza publicaciones de Instagram"
+          git add data/instagram.json img/ig aprendizaje
+          [ -f equipo/datos/aprendizaje.bin ] && git add equipo/datos/aprendizaje.bin
+          git commit -m "Actualiza publicaciones de Instagram y aprendizaje"
           git push
 
   deploy:

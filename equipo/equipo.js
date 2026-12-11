@@ -199,6 +199,126 @@
   }
   $("#refresh").addEventListener("click", refresh);
 
+  /* ---------- aprendizaje ---------- */
+  // El reporte lo cifra GitHub cada mañana con la llave pública del equipo (ECDH P-256 + HKDF + AES-GCM).
+  // La llave privada viaja cifrada con la contraseña del equipo: solo se abre aquí adentro.
+  async function reporte() {
+    const der = await getBin("aprendizaje-llave.bin"); // ya viene descifrada con la clave del equipo
+    const priv = await crypto.subtle.importKey("pkcs8", der, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+    const r = await fetch("datos/aprendizaje.bin", { cache: "no-cache" });
+    if (!r.ok) { const e = new Error(`aprendizaje.bin: ${r.status}`); e.status = r.status; throw e; }
+    const blob = new Uint8Array(await r.arrayBuffer());
+    const eph = await crypto.subtle.importKey("raw", blob.slice(0, 65), { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: eph }, priv, 256);
+    const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
+    const k = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: te.encode("rvsj-aprendizaje"), info: te.encode("v1") },
+      hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: blob.slice(65, 77) }, k, blob.slice(77))));
+  }
+  const igLink = (url, text) => {
+    const a = el("a", null, text);
+    if (/^https:\/\/www\.instagram\.com\//.test(url || "")) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    return a;
+  };
+  const perfil = (u) => igLink(/^[\w.]{1,30}$/.test(u) ? `https://www.instagram.com/${u}/` : "", "@" + u);
+  const NOMBRES = { formato: "Formato", temas: "Tema", dia: "Día", hora: "Horario", hashtags: "Hashtags", menciones: "Cuentas etiquetadas", largo: "Largo del texto", pregunta: "Primera línea con pregunta" };
+  function seccion(box, titulo, nota) {
+    const s = el("section", "lcard"); s.append(el("h2", null, titulo));
+    if (nota) s.append(el("p", "fine", nota));
+    box.append(s); return s;
+  }
+  function tablaEfectos(filas, max) {
+    const t = el("table", "ltable");
+    const head = el("tr"); ["", "Efecto", "Posts", ""].forEach((h) => head.append(el("th", null, h))); t.append(head);
+    filas.slice(0, max).forEach((x) => {
+      const tr = el("tr");
+      const v = x.valor === "True" ? "sí" : x.valor === "False" ? "no" : x.valor;
+      tr.append(el("td", null, v));
+      const e = el("td", x.efecto >= 1.1 ? "up" : x.efecto <= 0.9 ? "down" : null, `×${x.efecto}`);
+      tr.append(e, el("td", null, String(x.n)), el("td", "fine", x["señal"]));
+      t.append(tr);
+    });
+    return t;
+  }
+  function listaPosts(sec, posts) {
+    const ol = el("ol", "lposts");
+    posts.forEach((p) => {
+      const li = el("li");
+      li.append(igLink(p.link, p.primera || "(sin texto)"));
+      const seg = p.seguidores_48h == null ? "" : ` · ${p.seguidores_48h >= 0 ? "+" : ""}${p.seguidores_48h} seguidores en 48 h`;
+      li.append(el("span", "fine", ` ${p.fecha} · ${p.formato} · ${p.interaccion} interacciones · ×${p.vs_normal} vs. lo normal${seg}`));
+      ol.append(li);
+    });
+    sec.append(ol);
+  }
+  function renderLearn(r) {
+    const box = $("#learn-body"); box.textContent = "";
+    box.append(el("p", "fine", `Reporte del ${r.generado} (hora de Querétaro) · ${r.posts_analizados} publicaciones analizadas. Se actualiza solo cada mañana.`));
+    const rt = r.ritmo || {};
+    if (rt.seguidores != null) {
+      const s = seccion(box, "Camino a 1,000 seguidores");
+      const pct = Math.min(100, Math.round((rt.seguidores / rt.meta) * 100));
+      const bar = el("div", "lbar"); const fill = el("div"); fill.style.width = pct + "%"; bar.append(fill);
+      s.append(el("p", "lbig", `${rt.seguidores} de ${rt.meta}`), bar,
+        el("p", null, `Esta semana: ${rt.ganados_7d == null ? "aún sin datos" : (rt.ganados_7d >= 0 ? "+" : "") + rt.ganados_7d} · hacen falta ${rt.necesarios_por_semana} por semana para llegar el ${rt.meta_fecha.split("-").reverse().join("/")}.`));
+    }
+    if ((r.recomendaciones || []).length) {
+      const s = seccion(box, "Qué hacer ahora"); const ul = el("ul");
+      r.recomendaciones.forEach((x) => ul.append(el("li", null, x))); s.append(ul);
+    }
+    const c = r.comunidad || {};
+    if ((c.sin_responder || []).length) {
+      const s = seccion(box, "Comentarios sin responder", "Responder pronto hace que Instagram muestre más la publicación.");
+      const ul = el("ul", "lposts");
+      c.sin_responder.forEach((x) => { const li = el("li"); li.append(perfil(x.usuario), el("span", null, ` «${x.texto}» `), igLink(x.link, "responder"), el("span", "fine", ` · ${x.fecha}`)); ul.append(li); });
+      s.append(ul);
+    }
+    const ap = r.aprendido || {};
+    const s1 = seccion(box, "Lo que funciona", "Cada publicación se compara con lo normal de la cuenta en ese momento. ×1.5 = 50 % más interacción. Con pocos posts el efecto se acerca a ×1 hasta que haya evidencia.");
+    for (const k of ["formato", "temas", "dia", "hora", "largo", "pregunta"]) {
+      if (!(ap[k] || []).length) continue;
+      s1.append(el("h3", null, NOMBRES[k]), tablaEfectos(ap[k], 8));
+    }
+    const s2 = seccion(box, "Hashtags y cuentas etiquetadas");
+    if ((ap.hashtags || []).length) s2.append(el("h3", null, "Hashtags: mejores"), tablaEfectos(ap.hashtags, 10), el("h3", null, "Hashtags: peores"), tablaEfectos(ap.hashtags.slice(-5).reverse(), 5));
+    if ((ap.menciones || []).length) s2.append(el("h3", null, "Cuentas etiquetadas"), tablaEfectos(ap.menciones, 10));
+    if ((r.mejores || []).length) listaPosts(seccion(box, "Las que mejor funcionaron"), r.mejores);
+    if ((r.ultimos || []).length) listaPosts(seccion(box, "Últimas publicaciones"), r.ultimos);
+    if ((r.estadisticas || []).length) {
+      const s = seccion(box, "Alcance, guardados y compartidos (últimos 60 días)");
+      const t = el("table", "ltable"); const h = el("tr"); ["Post", "Alcance", "Guardados", "Compartidos"].forEach((x) => h.append(el("th", null, x))); t.append(h);
+      r.estadisticas.forEach((x) => { const tr = el("tr"); const td0 = el("td"); td0.append(igLink(x.link, "ver")); tr.append(td0, el("td", null, String(x.reach ?? "–")), el("td", null, String(x.saved ?? "–")), el("td", null, String(x.shares ?? "–"))); t.append(tr); });
+      s.append(t);
+    }
+    const s3 = seccion(box, "Comunidad y cuentas nuevas", "Quién ya interactúa con nosotros y qué cuentas aparecen junto a nosotros. Son pistas para agradecer, invitar a un Collab o etiquetar.");
+    if ((c.personas || []).length) {
+      s3.append(el("h3", null, "Quién interactúa"));
+      const ul = el("ul", "lchips"); c.personas.slice(0, 40).forEach((p) => { const li = el("li"); li.append(perfil(p.usuario), el("span", "fine", ` ${p.comentarios} com.${p.etiquetas ? ` · ${p.etiquetas} etiq.` : ""}`)); ul.append(li); }); s3.append(ul);
+    }
+    if ((c.cuentas_nuevas || []).length) {
+      s3.append(el("h3", null, "Cuentas nuevas cerca de nosotros"));
+      const ul = el("ul", "lchips"); c.cuentas_nuevas.forEach((n) => { const li = el("li"); li.append(perfil(n.cuenta.replace(/^@/, "")), el("span", "fine", ` ×${n.veces} · vía ${n.via.join(", ")}`)); ul.append(li); }); s3.append(ul);
+    }
+    if ((c.hashtags_comunidad || []).length) {
+      s3.append(el("h3", null, "Hashtags que usa nuestra comunidad"));
+      s3.append(el("p", null, c.hashtags_comunidad.map((h) => `${h.tag} (${h.n})`).join(" · ")));
+    }
+    const f = r.fuentes || {};
+    const s4 = seccion(box, "De dónde aprende");
+    const ul = el("ul");
+    const nom = { perfil: "Perfil y seguidores", publicaciones: "Publicaciones", comentarios: "Comentarios", estadisticas: "Alcance, guardados y compartidos", etiquetas: "Publicaciones que nos etiquetan" };
+    Object.entries(f).forEach(([k, v]) => ul.append(el("li", v === "ok" ? "up" : "down", `${nom[k] || k}: ${v === "ok" ? "sí" : "sin permiso todavía"}`)));
+    s4.append(ul);
+  }
+  async function openLearn() {
+    $("#app").hidden = true; $("#learn").hidden = false; window.scrollTo(0, 0);
+    const box = $("#learn-body"); box.textContent = "Abriendo el reporte…";
+    try { renderLearn(await reporte()); }
+    catch (e) { box.textContent = e.status === 404 ? "Todavía no hay reporte: GitHub lo genera cada mañana." : "No se pudo abrir el reporte (" + e.message + ")."; }
+  }
+  $("#learn-btn").addEventListener("click", openLearn);
+  $("#learn-back").addEventListener("click", () => { $("#learn").hidden = true; $("#app").hidden = false; });
+
   /* ---------- lista ---------- */
   function renderList() {
     const counts = { todos: INDEX.length };
