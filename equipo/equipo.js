@@ -135,6 +135,16 @@
     return list;
   }
 
+  const isReel = (d) => d.kind === "reel";
+  async function video(d) {
+    const k = d.folder + "/v";
+    if (imgCache.has(k)) return imgCache.get(k);
+    const bytes = await getBin(`${d.folder}/v.bin`);
+    const v = { bytes, url: URL.createObjectURL(new Blob([bytes], { type: "video/mp4" })) };
+    imgCache.set(k, v);
+    return v;
+  }
+
   /* ---------- entrada ---------- */
   async function start() {
     const s = await salt();
@@ -210,7 +220,10 @@
         getBin(`${d.folder}/t.bin`).then((u) => { img.src = URL.createObjectURL(new Blob([u], { type: "image/jpeg" })); }).catch(() => {});
         const body = el("div", "body");
         const e = estado(d);
-        body.append(el("time", null, fmt(val(d, "publish_at"))), el("h3", null, titleOf(d)), el("span", `badge b-${e}`, ESTADOS[e]));
+        const tags = el("div", "tags");
+        tags.append(el("span", `badge b-${e}`, ESTADOS[e]));
+        if (isReel(d)) tags.append(el("span", "badge b-reel", "Reel"));
+        body.append(el("time", null, fmt(val(d, "publish_at"))), el("h3", null, titleOf(d)), tags);
         card.append(img, body);
         card.addEventListener("click", () => openDetail(d));
         g.append(card);
@@ -224,8 +237,18 @@
     $("#d-msg").textContent = ""; $("#f-comment").value = "";
     fillDetail();
     const box = $("#slides"); box.textContent = "";
+    const reel = isReel(d);
+    $("#viewer-nav").hidden = reel;
+    $("#viewer-hint").textContent = reel ? "Para cambiar la narración o una escena, déjalo en un comentario: se vuelve a generar el video." : "Para cambiar el texto de una lámina, déjalo en un comentario: se vuelve a generar la imagen.";
     const list = await images(d);
     if (cur !== d) return;
+    if (reel) {
+      const v = el("video"); v.controls = true; v.playsInline = true; v.preload = "metadata"; v.poster = list[0].url;
+      v.setAttribute("aria-label", "Video del Reel");
+      box.append(v);
+      try { const vv = await video(d); if (cur === d) v.src = vv.url; } catch (e) { msg("No se pudo cargar el video: " + e.message, "err"); }
+      return;
+    }
     list.forEach((im, i) => { const img = el("img"); img.src = im.url; img.alt = (val(d, "alt") || [])[i] || `Lámina ${i + 1}`; box.append(img); });
     updatePos();
   }
@@ -247,6 +270,10 @@
       ta.dataset.i = i; lab.htmlFor = ta.id = `alt-${i}`; alt.append(lab, ta);
     }
     $("#d-notes").textContent = d.notes || "Sin notas.";
+    $("#alt-box").hidden = isReel(d);
+    $("#guion-box").hidden = !isReel(d);
+    const gl = $("#d-guion"); gl.textContent = "";
+    (d.guion || []).forEach((t) => gl.append(el("li", null, t)));
     const cl = $("#d-comments"); cl.textContent = "";
     (x.comentarios || []).forEach((c) => { const li = el("li"); li.append(el("b", null, c.quien + " "), el("small", null, fmtDate(c.fecha)), el("div", null, c.texto)); cl.append(li); });
     if (!cl.children.length) cl.append(el("li", null, "Sin comentarios todavía."));
@@ -320,7 +347,9 @@
     msg("Guardando…", "");
     ["#a-approve", "#a-save", "#a-hold", "#a-reject"].forEach((q) => { $(q).disabled = true; });
     try {
-      const imgs = kind === "aprobar" || (kind === "guardar" && estado(d) === "aprobado") ? await images(d) : null;
+      const needMedia = kind === "aprobar" || (kind === "guardar" && estado(d) === "aprobado");
+      const imgs = needMedia ? await images(d) : null;
+      const vid = needMedia && isReel(d) ? await video(d) : null;
       const verbo = { guardar: "Guarda cambios en", aprobar: "Aprueba", espera: "Pone en espera", rechazar: "Rechaza", comentar: "Comenta" }[kind];
       await commit(`Equipo: ${verbo} ${d.id}`, async () => {
         const x = DEC.drafts[d.id] || (DEC.drafts[d.id] = {});
@@ -347,13 +376,24 @@
         if ((writePost || kind === "espera" || kind === "rechazar") && queued) del.push(...await folderFiles(p.folder));
         if (writePost) {
           const folder = `${f.publish_at.slice(0, 10)}-${d.slug}`;
-          const names = imgs.map((_, i) => `slide-${pad(i + 1)}.jpg`);
-          imgs.forEach((im, i) => files.push({ path: `posts/${folder}/${names[i]}`, b64: b64e(im.bytes) }));
-          const post = {
-            publish_at: f.publish_at, type: names.length === 1 ? "image" : "carousel", caption: f.caption,
-            alt: f.alt.slice(0, names.length), images: names, collaborators: f.collaborators,
-            status: "scheduled", aprobado_en: now, borrador: d.id
-          };
+          let post;
+          if (vid) {
+            files.push({ path: `posts/${folder}/video.mp4`, b64: b64e(vid.bytes) });
+            files.push({ path: `posts/${folder}/portada.jpg`, b64: b64e(imgs[0].bytes) });
+            post = {
+              publish_at: f.publish_at, type: "reel", caption: f.caption, video: "video.mp4", cover: "portada.jpg",
+              images: [], alt: [], collaborators: f.collaborators, share_to_feed: true,
+              status: "scheduled", aprobado_en: now, borrador: d.id
+            };
+          } else {
+            const names = imgs.map((_, i) => `slide-${pad(i + 1)}.jpg`);
+            imgs.forEach((im, i) => files.push({ path: `posts/${folder}/${names[i]}`, b64: b64e(im.bytes) }));
+            post = {
+              publish_at: f.publish_at, type: names.length === 1 ? "image" : "carousel", caption: f.caption,
+              alt: f.alt.slice(0, names.length), images: names, collaborators: f.collaborators,
+              status: "scheduled", aprobado_en: now, borrador: d.id
+            };
+          }
           files.push({ path: `posts/${folder}/post.json`, b64: b64e(te.encode(JSON.stringify(post, null, 2) + "\n")) });
         }
         return { files, del };

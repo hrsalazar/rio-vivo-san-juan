@@ -3,11 +3,13 @@
 Publica en @riovivo.sanjuan las publicaciones APROBADAS de la carpeta posts/.
 
 Cada publicación vive en posts/<AAAA-MM-DD-tema>/ con:
-  post.json   {"publish_at": "2026-12-15T19:00", "type": "carousel"|"image", "caption": "...",
+  post.json   {"publish_at": "2026-12-15T19:00", "type": "carousel"|"image"|"reel", "caption": "...",
                "alt": ["...", ...], "images": ["slide-01.png", ...], "collaborators": ["cuenta"],
                "status": "scheduled"}
   imágenes    PNG o JPG. Al publicar la web se convierten a JPG en
               https://riovivosanjuan.org/posts/<carpeta>/<nombre>.jpg (la API solo acepta JPEG).
+  Reel        "type": "reel", "video": "video.mp4" (H.264 + AAC, 9:16), "cover": "portada.jpg" (opcional),
+              "share_to_feed": true. El video se sirve tal cual en https://riovivosanjuan.org/posts/<carpeta>/video.mp4.
 
 Solo se publica lo que está en el repositorio con status "scheduled" y cuya hora
 (publish_at, hora de Querétaro, UTC-6) ya pasó. Estar en posts/ = estar aprobado.
@@ -16,6 +18,7 @@ Uso:
   python scripts/publish_instagram.py                 # publica lo que toque (máximo 2 por corrida)
   python scripts/publish_instagram.py --dry-run       # crea los contenedores y espera a que estén listos, NO publica
   python scripts/publish_instagram.py --dry-run --test-image URL   # prueba de punta a punta con una imagen pública
+  python scripts/publish_instagram.py --dry-run --test-video URL   # lo mismo con un Reel (video MP4 público)
 """
 import argparse
 import datetime as dt
@@ -64,11 +67,11 @@ def quota(uid, token):
     return total - used
 
 
-def url_ok(url):
+def url_ok(url, kind="image/jpeg"):
     try:
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "rio-vivo-publish/1.0"})
         with urllib.request.urlopen(req, timeout=20) as r:
-            return r.status == 200 and "image/jpeg" in r.headers.get("Content-Type", "")
+            return r.status == 200 and kind in r.headers.get("Content-Type", "")
     except Exception:
         return False
 
@@ -125,6 +128,19 @@ def build(uid, token, urls, caption, alts, collaborators):
     return cid
 
 
+def build_reel(uid, token, video_url, cover_url, caption, collaborators, share_to_feed=True):
+    """Reel: Instagram descarga y procesa el video; puede tardar varios minutos."""
+    p = {"media_type": "REELS", "video_url": video_url, "caption": caption,
+         "share_to_feed": "true" if share_to_feed else "false"}
+    if cover_url:
+        p["cover_url"] = cover_url
+    if collaborators:
+        p["collaborators"] = json.dumps(collaborators)
+    cid = create_container(uid, token, p)
+    wait_ready(cid, token, timeout=900)
+    return cid
+
+
 def publish(uid, token, cid):
     try:
         mid = http_post(f"{FB_API}/{uid}/media_publish", {"creation_id": cid, "access_token": token})["id"]
@@ -152,17 +168,25 @@ def image_urls(folder, p):
     return [f"{SITE}/posts/{folder.name}/{pathlib.Path(n).stem}.jpg" for n in p["images"]]
 
 
+def reel_urls(folder, p):
+    v = f"{SITE}/posts/{folder.name}/{p['video']}"
+    c = f"{SITE}/posts/{folder.name}/{pathlib.Path(p['cover']).stem}.jpg" if p.get("cover") else None
+    return v, c
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="crea contenedores pero no publica")
     ap.add_argument("--test-image", help="URL pública de una imagen JPEG para probar (solo con --dry-run)")
+    ap.add_argument("--test-video", help="URL pública de un video MP4 para probar un Reel (solo con --dry-run)")
     a = ap.parse_args()
-    if a.test_image and not a.dry_run:
-        sys.exit("--test-image solo se permite con --dry-run.")
+    test = a.test_image or a.test_video
+    if test and not a.dry_run:
+        sys.exit("--test-image y --test-video solo se permiten con --dry-run.")
 
     now = dt.datetime.now(QRO)
-    todo = [] if a.test_image else due_posts(now)
-    if not todo and not a.test_image:
+    todo = [] if test else due_posts(now)
+    if not todo and not test:
         print(f"{now:%Y-%m-%d %H:%M} (Querétaro): nada pendiente de publicar.")
         return
 
@@ -175,8 +199,14 @@ def main():
     except urllib.error.HTTPError as e:
         sys.exit("No se pudo leer la cuenta: " + _api_error(e))
 
-    if a.test_image:
-        cid = build(uid, token, [a.test_image], "Prueba (no se publica)", ["Prueba"], [])
+    if test:
+        try:
+            if a.test_video:
+                cid = build_reel(uid, token, a.test_video, None, "Prueba (no se publica)", [])
+            else:
+                cid = build(uid, token, [a.test_image], "Prueba (no se publica)", ["Prueba"], [])
+        except (RuntimeError, urllib.error.HTTPError) as e:
+            sys.exit("PRUEBA FALLÓ: " + (_api_error(e) if isinstance(e, urllib.error.HTTPError) else str(e)))
         print(f"PRUEBA OK: contenedor {cid} listo (FINISHED). No se publicó nada.")
         return
 
@@ -186,12 +216,21 @@ def main():
     done, failed = 0, 0
     for at, f, p in todo[:min(MAX_PER_RUN, left)]:
         folder = f.parent
-        urls = image_urls(folder, p)
-        if not urls or not all(url_ok(u) for u in urls):
-            print(f"{folder.name}: las imágenes aún no están en {SITE} (¿falta publicar la web?). Se reintenta luego.")
+        reel = p.get("type") == "reel"
+        if reel:
+            vurl, curl = reel_urls(folder, p)
+            ready = url_ok(vurl, "video/mp4") and (curl is None or url_ok(curl))
+        else:
+            urls = image_urls(folder, p)
+            ready = bool(urls) and all(url_ok(u) for u in urls)
+        if not ready:
+            print(f"{folder.name}: los archivos aún no están en {SITE} (¿falta publicar la web?). Se reintenta luego.")
             continue
         try:
-            cid = build(uid, token, urls, p["caption"], p.get("alt", []), p.get("collaborators", []))
+            if reel:
+                cid = build_reel(uid, token, vurl, curl, p["caption"], p.get("collaborators", []), p.get("share_to_feed", True))
+            else:
+                cid = build(uid, token, urls, p["caption"], p.get("alt", []), p.get("collaborators", []))
             if a.dry_run:
                 print(f"{folder.name}: contenedor {cid} listo (FINISHED). --dry-run: NO se publicó.")
                 continue

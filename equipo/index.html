@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com http://localhost:8766; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://api.github.com http://localhost:8766; base-uri 'none'; form-action 'none'">
 <title>Equipo · Río Vivo San Juan</title>
 <link rel="icon" href="../img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,12 +54,12 @@
   <div class="detail-grid">
     <section class="viewer" aria-label="Láminas">
       <div class="slides" id="slides" tabindex="0"></div>
-      <div class="viewer-nav">
+      <div class="viewer-nav" id="viewer-nav">
         <button class="btn btn-ghost" type="button" id="prev" aria-label="Lámina anterior">‹</button>
         <span id="pos"></span>
         <button class="btn btn-ghost" type="button" id="next" aria-label="Lámina siguiente">›</button>
       </div>
-      <p class="fine">Para cambiar el texto de una lámina, déjalo en un comentario: se vuelve a generar la imagen.</p>
+      <p class="fine" id="viewer-hint">Para cambiar el texto de una lámina, déjalo en un comentario: se vuelve a generar la imagen.</p>
     </section>
 
     <section class="form">
@@ -72,7 +72,12 @@
       <p class="counter" id="f-count"></p>
       <button class="link" type="button" id="f-restore">Volver al texto original</button>
 
-      <details>
+      <details id="guion-box" open hidden>
+        <summary>Guion de la narración</summary>
+        <ol class="guion" id="d-guion"></ol>
+      </details>
+
+      <details id="alt-box">
         <summary>Texto alternativo de cada lámina (accesibilidad)</summary>
         <div id="f-alt"></div>
       </details>

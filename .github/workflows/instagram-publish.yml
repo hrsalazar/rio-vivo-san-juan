@@ -18,6 +18,10 @@ on:
         description: "Solo prueba: URL pública de una imagen JPEG (vacío = usar posts/)"
         type: string
         default: ""
+      test_video:
+        description: "Solo prueba: URL pública de un video MP4 para un Reel (vacío = usar posts/)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -42,8 +46,11 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           TEST_IMAGE: ${{ inputs.test_image }}
+          TEST_VIDEO: ${{ inputs.test_video }}
         run: |
-          if [ -n "$TEST_IMAGE" ]; then
+          if [ -n "$TEST_VIDEO" ]; then
+            python scripts/publish_instagram.py --dry-run --test-video "$TEST_VIDEO"
+          elif [ -n "$TEST_IMAGE" ]; then
             python scripts/publish_instagram.py --dry-run --test-image "$TEST_IMAGE"
           elif [ "$DRY" = "true" ]; then
             python scripts/publish_instagram.py --dry-run

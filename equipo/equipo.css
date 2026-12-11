@@ -85,3 +85,7 @@ summary{font-weight:800;cursor:pointer}
   .viewer{position:static}
   .who input{width:120px}
 }
+.slides video{flex:0 0 100%;width:100%;aspect-ratio:9/16;max-height:78svh;background:#000;object-fit:contain}
+.badge.b-reel{background:var(--orchid);color:#fff}
+.card .tags{display:flex;gap:6px;flex-wrap:wrap}
+.guion{padding-left:22px;margin:8px 0 0;display:grid;gap:6px;font-size:15px}

@@ -87,9 +87,14 @@ Posts in `posts/` are published to @riovivo.sanjuan automatically at their time.
 
 If something fails, the error is saved in `last_error` and it retries up to 3 times. After that, `status` changes to `"error"` and GitHub emails the repo owner.
 
+### Reels (video)
+A post can also be a Reel. Its `post.json` uses `"type": "reel"`, `"video": "video.mp4"` (9:16, H.264 + AAC), `"cover": "portada.jpg"` (optional) and `"share_to_feed": true`, with `"images": []`. The website serves the MP4 as is at `riovivosanjuan.org/posts/<folder>/video.mp4`. Instagram downloads and processes it, which can take a few minutes. To test without publishing: *Run workflow* with "Prueba" ticked and a public MP4 link in "test_video".
+
+Reels are made from a carousel's slides plus a short narration script, using `estrategia/plantillas/video.py` (private). It needs `ffmpeg` and the `piper-tts` voice engine.
+
 ### Team review page: riovivosanjuan.org/equipo
 The team reviews drafts at **riovivosanjuan.org/equipo** with one shared password. There are no user accounts and no database.
-- **What they can do:** see the slides and caption; edit the caption, publish time, alt text and Collab accounts; comment; and **Approve**, put **On hold**, or **Reject**.
+- **What they can do:** see the slides (or watch the Reel and read its narration script) and caption; edit the caption, publish time, alt text and Collab accounts; comment; and **Approve**, put **On hold**, or **Reject**.
 - **Approve** writes the post straight into `posts/`, and it publishes itself at its time. **On hold** or **Reject** on an approved post removes it from the queue. Posts already published can't be changed.
 - **How it stays private:** everything under `equipo/datos/` is encrypted (AES-256-GCM, key from the password with PBKDF2, 600,000 rounds). Without the password the files are unreadable. The page also holds an encrypted GitHub key, limited to this repository's contents, which it uses to save decisions. **Anyone with the password can approve posts,** so use a long passphrase and change it if someone leaves.
 - **Set up or change the password / GitHub key:** `python estrategia/plantillas/equipo.py configurar` (key only: `… equipo.py llave`). Run it yourself; it asks without showing what you type.
