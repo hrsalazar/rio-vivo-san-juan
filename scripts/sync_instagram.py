@@ -327,7 +327,7 @@ def main():
         # cifras y próxima jornada (solo de publicaciones más nuevas que lo guardado)
         st = parse_stats(caption)
         if st and post_date.isoformat() > (data.get("stats") or {}).get("as_of", ""):
-            data["stats"] = {**(data.get("stats") or {}), **st, "as_of": post_date.isoformat(), "source_url": m["permalink"]}
+            data["stats"] = {**{k: v for k, v in (data.get("stats") or {}).items() if k != "source"}, **st, "as_of": post_date.isoformat(), "source_url": m["permalink"]}
         nx = parse_next_cleanup(caption, post_date)
         if nx and nx["date"] >= today.isoformat():
             cur = data.get("next_cleanup") or {}

@@ -139,7 +139,9 @@
         if (st.cleanups != null) $("#st-cleanups").textContent = st.cleanups;
         if (st.participants != null) $("#st-people").textContent = st.participants;
         if (st.tonnes != null) $("#st-tonnes").textContent = st.tonnes;
-        if (st.as_of) {
+        if (st.as_of && !st.source_url) {
+          $("#st-src").textContent = `Cifras del equipo al ${fmtDay(st.as_of)}.`;
+        } else if (st.as_of) {
           const src = $("#st-src");
           src.textContent = `Cifras al ${fmtDay(st.as_of)}, publicadas en `;
           const a = document.createElement("a");

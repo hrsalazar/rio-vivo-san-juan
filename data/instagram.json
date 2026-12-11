@@ -5,11 +5,12 @@
   "last_checked": "2026-12-10",
   "last_shortcode": "DgYR9RrPuVs",
   "stats": {
-    "as_of": "2026-11-24",
+    "as_of": "2026-12-11",
     "cleanups": 12,
     "participants": "~300",
-    "tonnes": 7.5,
-    "source_url": "https://www.instagram.com/reel/DgG4FW6xoMR/"
+    "tonnes": 8,
+    "source_url": null,
+    "source": "equipo"
   },
   "next_cleanup": {
     "date": null,

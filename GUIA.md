@@ -35,7 +35,7 @@ It's plain HTML, CSS and JS. There's no build step and nothing to install.
 
 The page reads `data/instagram.json` and builds three things from it:
 - the **"Lo último desde el río"** cards (6 newest posts)
-- the clean-up figures in **Jornadas** (12 jornadas · ~300 people · 7.5 t)
+- the clean-up figures in **Jornadas** (12 jornadas · ~300 people · 8 t)
 - the **"Próxima jornada"** card. With no announced date it shows "Último domingo de cada mes".
 
 A **GitHub Action** (`.github/workflows/instagram-sync.yml`) keeps that file up to date. It runs on GitHub's servers every day at 7:15 a.m. (Querétaro time), so no computer or Claude session needs to be open. Each run:
@@ -163,3 +163,7 @@ Every morning, after the Instagram sync, `scripts/aprende.py` reads (read-only) 
 - `equipo/datos/aprendizaje.bin`: the full report, encrypted with the team's public key (`aprendizaje/publica.pem`). Only the team page can open it, with the team password, under **Aprendizaje**.
 - If the step fails, the site still updates. Permissions it can use if the Meta app has them: `instagram_manage_comments` (comments and tags) and `instagram_manage_insights` (reach, saves, shares).
 - The publisher refuses posts with more than 5 hashtags (Instagram's limit since December 2025).
+
+## Clean-up figures (12 jornadas · people · tonnes)
+
+The sync reads them from the newest Instagram post that gives cumulative figures. To set figures confirmed by the team before a post says them, edit `stats` in `data/instagram.json` with today's date in `as_of`, `source_url: null` and `"source": "equipo"`. The site then shows "Cifras del equipo al …", and the next Instagram post with newer figures replaces them automatically.
