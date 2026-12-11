@@ -1,0 +1,2 @@
+equipo/datos/*.bin binary
+equipo/datos/**/*.bin binary

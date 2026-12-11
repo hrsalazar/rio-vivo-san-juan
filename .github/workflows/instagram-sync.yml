@@ -88,6 +88,7 @@ jobs:
           mkdir _site
           cp -r index.html css js img data _site/
           [ -d docs ] && cp -r docs _site/ || true
+          [ -d equipo ] && cp -r equipo _site/ || true   # página del equipo (todo cifrado)
           touch _site/.nojekyll
 
       - uses: actions/setup-python@v5

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com http://localhost:8766; base-uri 'none'; form-action 'none'">
+<title>Equipo · Río Vivo San Juan</title>
+<link rel="icon" href="../img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="equipo.css">
+</head>
+<body>
+
+<!-- Entrada -->
+<main id="login" class="login">
+  <form id="login-form" class="login-card" autocomplete="on">
+    <img src="../img/logo.png" alt="Río Vivo San Juan" width="96" height="96">
+    <h1>Borradores del equipo</h1>
+    <p>Aquí el equipo revisa, edita y aprueba las publicaciones antes de que salgan en Instagram.</p>
+    <label for="pass">Contraseña del equipo</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit" id="login-btn">Entrar</button>
+    <p class="msg" id="login-msg" role="status"></p>
+    <p class="fine">Todo lo que ves aquí viaja cifrado. Sin la contraseña no se puede leer.</p>
+  </form>
+</main>
+
+<!-- Lista -->
+<div id="app" class="app" hidden>
+  <header class="top">
+    <img src="../img/logo.png" alt="" width="44" height="44">
+    <h1>Borradores</h1>
+    <label class="who">Tu nombre <input id="who" type="text" maxlength="30" placeholder="para el historial"></label>
+    <button class="btn btn-ghost" type="button" id="refresh">Actualizar</button>
+    <button class="btn btn-ghost" type="button" id="logout">Salir</button>
+  </header>
+  <p class="banner" id="banner" hidden></p>
+  <nav class="filters" id="filters" aria-label="Filtrar por estado"></nav>
+  <section class="grid" id="grid" aria-live="polite"></section>
+  <p class="fine wrap">Las horas son de Querétaro. Lo aprobado se publica solo, a su hora, desde la cola de publicación. Lo rechazado o en espera no se publica.</p>
+</div>
+
+<!-- Detalle -->
+<div id="detail" class="detail" hidden>
+  <header class="top">
+    <button class="btn btn-ghost" type="button" id="back">← Volver</button>
+    <h1 id="d-title"></h1>
+    <span class="badge" id="d-badge"></span>
+  </header>
+  <div class="detail-grid">
+    <section class="viewer" aria-label="Láminas">
+      <div class="slides" id="slides" tabindex="0"></div>
+      <div class="viewer-nav">
+        <button class="btn btn-ghost" type="button" id="prev" aria-label="Lámina anterior">‹</button>
+        <span id="pos"></span>
+        <button class="btn btn-ghost" type="button" id="next" aria-label="Lámina siguiente">›</button>
+      </div>
+      <p class="fine">Para cambiar el texto de una lámina, déjalo en un comentario: se vuelve a generar la imagen.</p>
+    </section>
+
+    <section class="form">
+      <p class="meta" id="d-meta"></p>
+      <label for="f-when">Se publica (hora de Querétaro)</label>
+      <input id="f-when" type="datetime-local">
+
+      <label for="f-caption">Texto de la publicación</label>
+      <textarea id="f-caption" rows="12"></textarea>
+      <p class="counter" id="f-count"></p>
+      <button class="link" type="button" id="f-restore">Volver al texto original</button>
+
+      <details>
+        <summary>Texto alternativo de cada lámina (accesibilidad)</summary>
+        <div id="f-alt"></div>
+      </details>
+
+      <label for="f-collab">Publicar junto con (Collab, opcional)</label>
+      <input id="f-collab" type="text" placeholder="cuenta1, cuenta2 (sin @)">
+
+      <details>
+        <summary>Notas de la estrategia</summary>
+        <p class="notes" id="d-notes"></p>
+      </details>
+
+      <h2>Comentarios</h2>
+      <ol class="comments" id="d-comments"></ol>
+      <label for="f-comment" class="sr">Agregar comentario</label>
+      <textarea id="f-comment" rows="3" placeholder="Escribe un comentario o pide un cambio"></textarea>
+
+      <div class="actions">
+        <button class="btn" type="button" id="a-approve">Aprobar y programar</button>
+        <button class="btn btn-ghost" type="button" id="a-save">Guardar cambios</button>
+        <button class="btn btn-ghost" type="button" id="a-hold">En espera</button>
+        <button class="btn btn-danger" type="button" id="a-reject">Rechazar</button>
+      </div>
+      <p class="msg" id="d-msg" role="status"></p>
+      <details>
+        <summary>Historial</summary>
+        <ol class="history" id="d-history"></ol>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script src="equipo.js"></script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+/* Página del equipo: borradores cifrados (AES-256-GCM, clave derivada de la contraseña compartida con PBKDF2).
+   Lee los borradores de datos/*.bin y guarda las decisiones en el repositorio con la API de GitHub,
+   usando la llave de GitHub que también viene cifrada (datos/llave.bin). Aprobar = crear posts/<fecha>-<slug>/,
+   que la cola de publicación sube a Instagram a su hora. */
+(() => {
+  "use strict";
+  const OWNER = "hrsalazar", REPO = "rio-vivo-san-juan", BRANCH = "main";
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const API = (LOCAL && new URLSearchParams(location.search).get("api")) || "https://api.github.com";
+  const R = `/repos/${OWNER}/${REPO}`;
+  const DEC_PATH = "equipo/datos/decisiones.bin";
+  const CHECK = "rio-vivo-equipo";
+  const ESTADOS = { pendiente: "Pendiente", aprobado: "Aprobado", publicado: "Publicado", en_espera: "En espera", rechazado: "Rechazado", error: "Error al publicar" };
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+  const $ = (q) => document.querySelector(q);
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64d = (s) => Uint8Array.from(atob(s.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+  const b64e = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const pad = (n) => String(n).padStart(2, "0");
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos";
+  const imgCache = new Map(); // folder -> [{url, bytes}]
+
+  /* ---------- cifrado ---------- */
+  async function derive(pass, salt, iter) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  }
+  async function dec(buf) {
+    const u = new Uint8Array(buf);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, KEY, u.slice(12)));
+  }
+  async function enc(u8) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, KEY, u8));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+  }
+  async function getBin(path) {
+    const r = await fetch("datos/" + path, { cache: "no-cache" });
+    if (!r.ok) { const e = new Error(`${path}: ${r.status}`); e.status = r.status; throw e; }
+    return dec(await r.arrayBuffer());
+  }
+  async function salt() { return (await fetch("datos/sal.json", { cache: "no-cache" })).json(); }
+  async function verify(s) {
+    try { return td.decode(await dec(b64d(s.check))) === CHECK; } catch { return false; }
+  }
+
+  /* ---------- GitHub ---------- */
+  async function gh(path, opts = {}) {
+    const headers = { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) };
+    if (opts.body) headers["Content-Type"] = "application/json";
+    const r = await fetch(API + path, { ...opts, headers, cache: "no-store" });
+    if (r.status === 404) return null;
+    if (!r.ok) {
+      const e = new Error(r.status === 401 ? "La llave de GitHub venció o no es válida. Hay que renovarla." : `GitHub respondió ${r.status}.`);
+      e.status = r.status; throw e;
+    }
+    return r.status === 204 ? {} : r.json();
+  }
+  async function loadDecisions() {
+    if (!TOKEN) {
+      try { return JSON.parse(td.decode(await getBin("decisiones.bin"))); } catch { return { drafts: {} }; }
+    }
+    const meta = await gh(`${R}/contents/${DEC_PATH}?ref=${BRANCH}`);
+    if (!meta) return { drafts: {} };
+    const raw = meta.content ? b64d(meta.content) : b64d((await gh(`${R}/git/blobs/${meta.sha}`)).content);
+    return JSON.parse(td.decode(await dec(raw)));
+  }
+  async function loadPosts() {
+    POSTS = {};
+    if (!TOKEN) return;
+    const list = await gh(`${R}/contents/posts?ref=${BRANCH}`);
+    if (!list) return;
+    const slugs = new Set(INDEX.map((d) => d.slug));
+    await Promise.all(list.filter((x) => x.type === "dir" && slugs.has(x.name.slice(11))).map(async (x) => {
+      const p = await gh(`${R}/contents/posts/${x.name}/post.json?ref=${BRANCH}`, { headers: { Accept: "application/vnd.github.raw+json" } });
+      if (!p) return;
+      const slug = x.name.slice(11), prev = POSTS[slug];
+      if (!prev || prev.status === "published" || x.name > prev.folder) POSTS[slug] = { folder: x.name, status: p.status, permalink: p.permalink, publish_at: p.publish_at };
+    }));
+  }
+  async function folderFiles(folder) {
+    const list = await gh(`${R}/contents/posts/${folder}?ref=${BRANCH}`);
+    return (list || []).filter((x) => x.type === "file").map((x) => x.path);
+  }
+  /* Un solo commit con varios archivos. build() se vuelve a llamar si alguien más cambió el repositorio. */
+  async function commit(message, build) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const ref = await gh(`${R}/git/ref/heads/${BRANCH}`);
+      const head = ref.object.sha;
+      const base = await gh(`${R}/git/commits/${head}`);
+      DEC = await loadDecisions();
+      await loadPosts();
+      const { files, del } = await build();
+      const tree = [];
+      for (const f of files) {
+        const b = await gh(`${R}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.b64, encoding: "base64" }) });
+        tree.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
+      }
+      for (const p of del) if (!files.some((f) => f.path === p)) tree.push({ path: p, mode: "100644", type: "blob", sha: null });
+      const t = await gh(`${R}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
+      const c = await gh(`${R}/git/commits`, { method: "POST", body: JSON.stringify({ message, tree: t.sha, parents: [head] }) });
+      try {
+        await gh(`${R}/git/refs/heads/${BRANCH}`, { method: "PATCH", body: JSON.stringify({ sha: c.sha, force: false }) });
+        return;
+      } catch (e) { if (e.status !== 422 && e.status !== 409) throw e; }
+    }
+    throw new Error("El repositorio cambió mientras guardabas. Intenta otra vez.");
+  }
+
+  /* ---------- datos ---------- */
+  const decOf = (d) => DEC.drafts[d.id] || {};
+  function estado(d) {
+    const p = POSTS[d.slug];
+    if (p) return p.status === "published" ? "publicado" : p.status === "error" ? "error" : "aprobado";
+    const e = decOf(d).estado;
+    return e && e !== "aprobado" ? e : "pendiente";
+  }
+  const val = (d, k) => decOf(d)[k] ?? d[k];
+  function fmt(at) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(at || "");
+    return m ? `${+m[3]} ${MESES[+m[2] - 1]} ${m[1]} · ${m[4]}:${m[5]}` : "Sin fecha";
+  }
+  const nowQro = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 16); // Querétaro, UTC-6 todo el año
+  const titleOf = (d) => (val(d, "caption") || d.id).split("\n")[0].slice(0, 90);
+  async function images(d) {
+    if (imgCache.has(d.folder)) return imgCache.get(d.folder);
+    const list = await Promise.all(Array.from({ length: d.n }, async (_, i) => {
+      const bytes = await getBin(`${d.folder}/${pad(i + 1)}.bin`);
+      return { bytes, url: URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })) };
+    }));
+    imgCache.set(d.folder, list);
+    return list;
+  }
+
+  /* ---------- entrada ---------- */
+  async function start() {
+    const s = await salt();
+    const saved = sessionStorage.getItem("rvsj-k");
+    if (saved) {
+      try { KEY = await crypto.subtle.importKey("raw", b64d(saved), "AES-GCM", true, ["encrypt", "decrypt"]); } catch { KEY = null; }
+      if (KEY && await verify(s)) return open();
+      sessionStorage.removeItem("rvsj-k"); KEY = null;
+    }
+    $("#login").hidden = false;
+    $("#pass").focus();
+  }
+  $("#login-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = $("#login-btn"), msg = $("#login-msg");
+    btn.disabled = true; msg.className = "msg"; msg.textContent = "Abriendo…";
+    try {
+      const s = await salt();
+      KEY = await derive($("#pass").value.trim(), b64d(s.salt), s.iter);
+      if (!await verify(s)) { KEY = null; msg.className = "msg err"; msg.textContent = "Contraseña incorrecta."; return; }
+      sessionStorage.setItem("rvsj-k", b64e(new Uint8Array(await crypto.subtle.exportKey("raw", KEY))));
+      $("#pass").value = "";
+      await open();
+    } catch (e) {
+      msg.className = "msg err"; msg.textContent = "No se pudo abrir: " + e.message;
+    } finally { btn.disabled = false; }
+  });
+  $("#logout").addEventListener("click", () => { sessionStorage.removeItem("rvsj-k"); location.reload(); });
+
+  async function open() {
+    $("#login").hidden = true;
+    $("#app").hidden = false;
+    $("#who").value = localStorage.getItem("rvsj-nombre") || "";
+    try { TOKEN = td.decode(await getBin("llave.bin")); } catch { TOKEN = null; }
+    const banner = $("#banner");
+    banner.hidden = !!TOKEN;
+    banner.textContent = TOKEN ? "" : "Modo solo lectura: falta la llave de GitHub, así que no se pueden guardar cambios ni aprobar.";
+    INDEX = JSON.parse(td.decode(await getBin("indice.bin"))).drafts;
+    await refresh();
+  }
+  $("#who").addEventListener("change", (e) => localStorage.setItem("rvsj-nombre", e.target.value.trim()));
+  const quien = () => $("#who").value.trim() || "Alguien del equipo";
+
+  async function refresh() {
+    try {
+      DEC = await loadDecisions();
+      await loadPosts();
+    } catch (e) {
+      const b = $("#banner"); b.hidden = false; b.textContent = e.message;
+    }
+    renderList();
+  }
+  $("#refresh").addEventListener("click", refresh);
+
+  /* ---------- lista ---------- */
+  function renderList() {
+    const counts = { todos: INDEX.length };
+    INDEX.forEach((d) => { const e = estado(d); counts[e] = (counts[e] || 0) + 1; });
+    const f = $("#filters"); f.textContent = "";
+    for (const k of ["todos", "pendiente", "aprobado", "en_espera", "rechazado", "publicado", "error"]) {
+      if (k !== "todos" && !counts[k]) continue;
+      const b = el("button", null, `${k === "todos" ? "Todos" : ESTADOS[k]} (${counts[k] || 0})`);
+      b.type = "button"; b.setAttribute("aria-pressed", String(filtro === k));
+      b.addEventListener("click", () => { filtro = k; renderList(); });
+      f.append(b);
+    }
+    const g = $("#grid"); g.textContent = "";
+    INDEX.filter((d) => filtro === "todos" || estado(d) === filtro)
+      .sort((a, b) => (val(a, "publish_at") || "").localeCompare(val(b, "publish_at") || ""))
+      .forEach((d) => {
+        const card = el("button", "card"); card.type = "button";
+        const img = el("img", "thumb"); img.alt = "";
+        getBin(`${d.folder}/t.bin`).then((u) => { img.src = URL.createObjectURL(new Blob([u], { type: "image/jpeg" })); }).catch(() => {});
+        const body = el("div", "body");
+        const e = estado(d);
+        body.append(el("time", null, fmt(val(d, "publish_at"))), el("h3", null, titleOf(d)), el("span", `badge b-${e}`, ESTADOS[e]));
+        card.append(img, body);
+        card.addEventListener("click", () => openDetail(d));
+        g.append(card);
+      });
+  }
+
+  /* ---------- detalle ---------- */
+  async function openDetail(d) {
+    cur = d;
+    $("#app").hidden = true; $("#detail").hidden = false; scrollTo(0, 0);
+    $("#d-msg").textContent = ""; $("#f-comment").value = "";
+    fillDetail();
+    const box = $("#slides"); box.textContent = "";
+    const list = await images(d);
+    if (cur !== d) return;
+    list.forEach((im, i) => { const img = el("img"); img.src = im.url; img.alt = (val(d, "alt") || [])[i] || `Lámina ${i + 1}`; box.append(img); });
+    updatePos();
+  }
+  function fillDetail() {
+    const d = cur, x = decOf(d), e = estado(d), p = POSTS[d.slug];
+    $("#d-title").textContent = titleOf(d);
+    const badge = $("#d-badge"); badge.className = `badge b-${e}`; badge.textContent = ESTADOS[e];
+    $("#d-meta").textContent = [d.pillar, d.goal].filter(Boolean).join(" · ");
+    if (p && p.permalink) {
+      const a = el("a", null, " Ver en Instagram"); a.href = p.permalink; a.target = "_blank"; a.rel = "noopener";
+      $("#d-meta").append(a);
+    }
+    $("#f-when").value = (val(d, "publish_at") || "").slice(0, 16);
+    $("#f-caption").value = val(d, "caption") || "";
+    $("#f-collab").value = (val(d, "collaborators") || []).join(", ");
+    const alt = $("#f-alt"); alt.textContent = "";
+    for (let i = 0; i < d.n; i++) {
+      const lab = el("label", null, `Lámina ${i + 1}`); const ta = el("textarea"); ta.rows = 2; ta.value = (val(d, "alt") || [])[i] || "";
+      ta.dataset.i = i; lab.htmlFor = ta.id = `alt-${i}`; alt.append(lab, ta);
+    }
+    $("#d-notes").textContent = d.notes || "Sin notas.";
+    const cl = $("#d-comments"); cl.textContent = "";
+    (x.comentarios || []).forEach((c) => { const li = el("li"); li.append(el("b", null, c.quien + " "), el("small", null, fmtDate(c.fecha)), el("div", null, c.texto)); cl.append(li); });
+    if (!cl.children.length) cl.append(el("li", null, "Sin comentarios todavía."));
+    const hl = $("#d-history"); hl.textContent = "";
+    (x.historial || []).slice().reverse().forEach((h) => { const li = el("li"); li.append(el("b", null, `${ACCION[h.accion] || h.accion} `), el("span", null, `por ${h.quien} `), el("small", null, fmtDate(h.fecha))); hl.append(li); });
+    if (!hl.children.length) hl.append(el("li", null, "Sin cambios todavía."));
+    const locked = !TOKEN || e === "publicado";
+    ["#a-approve", "#a-save", "#a-hold", "#a-reject"].forEach((q) => { $(q).disabled = locked; });
+    ["#f-when", "#f-caption", "#f-collab"].forEach((q) => { $(q).disabled = e === "publicado"; });
+    $("#a-approve").textContent = e === "aprobado" ? "Guardar y mantener aprobado" : "Aprobar y programar";
+    if (e === "publicado") msg("Esta publicación ya salió en Instagram: ya no se puede cambiar desde aquí.", "");
+    else if (!TOKEN) msg("Solo lectura: falta la llave de GitHub.", "");
+    count();
+  }
+  const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó" };
+  function fmtDate(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }); }
+  function msg(t, cls) { const m = $("#d-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  function count() {
+    const t = $("#f-caption").value, tags = (t.match(/#[\p{L}\p{N}_]+/gu) || []).length;
+    const c = $("#f-count"); c.textContent = `${t.length} / 2,200 caracteres · ${tags} / 30 hashtags`;
+    c.classList.toggle("over", t.length > 2200 || tags > 30);
+  }
+  $("#f-caption").addEventListener("input", count);
+  $("#f-restore").addEventListener("click", () => { $("#f-caption").value = cur.caption; count(); });
+  $("#back").addEventListener("click", () => { $("#detail").hidden = true; $("#app").hidden = false; cur = null; renderList(); });
+
+  function updatePos() {
+    const box = $("#slides"), n = box.children.length;
+    const i = n ? Math.round(box.scrollLeft / box.clientWidth) : 0;
+    $("#pos").textContent = n ? `${i + 1} / ${n}` : "";
+  }
+  $("#slides").addEventListener("scroll", () => requestAnimationFrame(updatePos), { passive: true });
+  const go = (k) => { const b = $("#slides"); b.scrollBy({ left: k * b.clientWidth, behavior: "smooth" }); };
+  $("#prev").addEventListener("click", () => go(-1));
+  $("#next").addEventListener("click", () => go(1));
+  $("#slides").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); });
+
+  function readForm() {
+    return {
+      publish_at: $("#f-when").value,
+      caption: $("#f-caption").value.replace(/\r\n/g, "\n").trim(),
+      alt: [...document.querySelectorAll("#f-alt textarea")].map((t) => t.value.trim()),
+      collaborators: $("#f-collab").value.split(/[,\s]+/).map((s) => s.replace(/^@/, "").trim()).filter(Boolean),
+      comment: $("#f-comment").value.trim()
+    };
+  }
+  function problems(f, approving) {
+    const out = [];
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(f.publish_at)) out.push("Falta la fecha y hora de publicación.");
+    if (approving) {
+      if (!f.caption) out.push("El texto está vacío.");
+      if (f.caption.length > 2200) out.push("El texto pasa de 2,200 caracteres (límite de Instagram).");
+      if ((f.caption.match(/#[\p{L}\p{N}_]+/gu) || []).length > 30) out.push("Hay más de 30 hashtags (límite de Instagram).");
+      if (/\[X\]|\[ *\]/.test(f.caption + f.alt.join(" "))) out.push("Todavía hay espacios por llenar [X].");
+      if (f.collaborators.length > 3) out.push("Instagram permite máximo 3 colaboradores.");
+    }
+    return out;
+  }
+
+  async function act(kind) {
+    const d = cur, f = readForm();
+    if (kind === "comentar" && !f.comment) return;
+    const probs = problems(f, kind === "aprobar");
+    if (probs.length) return msg(probs.join(" "), "err");
+    if (kind === "aprobar") {
+      const late = f.publish_at <= nowQro();
+      if (!confirm(late ? "La hora ya pasó: se publicará en Instagram en la próxima hora. ¿Aprobar?" : `Se publicará en Instagram el ${fmt(f.publish_at)} (hora de Querétaro). ¿Aprobar?`)) return;
+    }
+    if (kind === "rechazar" && !confirm("¿Rechazar esta publicación? No se publicará.")) return;
+    const who = quien(), now = new Date().toISOString();
+    msg("Guardando…", "");
+    ["#a-approve", "#a-save", "#a-hold", "#a-reject"].forEach((q) => { $(q).disabled = true; });
+    try {
+      const imgs = kind === "aprobar" || (kind === "guardar" && estado(d) === "aprobado") ? await images(d) : null;
+      const verbo = { guardar: "Guarda cambios en", aprobar: "Aprueba", espera: "Pone en espera", rechazar: "Rechaza", comentar: "Comenta" }[kind];
+      await commit(`Equipo: ${verbo} ${d.id}`, async () => {
+        const x = DEC.drafts[d.id] || (DEC.drafts[d.id] = {});
+        x.comentarios = x.comentarios || []; x.historial = x.historial || [];
+        if (kind !== "comentar") {
+          for (const k of ["caption", "publish_at", "collaborators", "alt"]) {
+            const same = JSON.stringify(f[k]) === JSON.stringify(d[k] ?? (k === "collaborators" || k === "alt" ? [] : ""));
+            if (same) delete x[k]; else x[k] = f[k];
+          }
+        }
+        if (kind === "aprobar") x.estado = "aprobado";
+        if (kind === "espera") x.estado = "en_espera";
+        if (kind === "rechazar") x.estado = "rechazado";
+        if (f.comment) x.comentarios.push({ quien: who, texto: f.comment, fecha: now });
+        x.historial.push({ accion: kind, quien: who, fecha: now });
+        x.actualizado = now;
+
+        const files = [{ path: DEC_PATH, b64: b64e(await enc(te.encode(JSON.stringify(DEC)))) }];
+        const del = [];
+        const p = POSTS[d.slug];
+        if (p && p.status === "published" && kind !== "comentar") throw new Error("Ya se publicó en Instagram; no se puede cambiar.");
+        const queued = p && p.status !== "published";
+        const writePost = kind === "aprobar" || (kind === "guardar" && queued);
+        if ((writePost || kind === "espera" || kind === "rechazar") && queued) del.push(...await folderFiles(p.folder));
+        if (writePost) {
+          const folder = `${f.publish_at.slice(0, 10)}-${d.slug}`;
+          const names = imgs.map((_, i) => `slide-${pad(i + 1)}.jpg`);
+          imgs.forEach((im, i) => files.push({ path: `posts/${folder}/${names[i]}`, b64: b64e(im.bytes) }));
+          const post = {
+            publish_at: f.publish_at, type: names.length === 1 ? "image" : "carousel", caption: f.caption,
+            alt: f.alt.slice(0, names.length), images: names, collaborators: f.collaborators,
+            status: "scheduled", aprobado_en: now, borrador: d.id
+          };
+          files.push({ path: `posts/${folder}/post.json`, b64: b64e(te.encode(JSON.stringify(post, null, 2) + "\n")) });
+        }
+        return { files, del };
+      });
+      $("#f-comment").value = "";
+      await loadPosts().catch(() => {});
+      fillDetail();
+      msg({ guardar: "Cambios guardados.", aprobar: `Aprobado: se publicará el ${fmt(f.publish_at)}.`, espera: "Puesto en espera: no se publicará hasta que alguien lo apruebe.", rechazar: "Rechazado: no se publicará.", comentar: "Comentario guardado." }[kind], "ok");
+    } catch (e) {
+      msg("No se guardó: " + e.message, "err");
+      fillDetail();
+    }
+  }
+  $("#a-approve").addEventListener("click", () => act("aprobar"));
+  $("#a-save").addEventListener("click", () => act(readForm().comment && !dirty() ? "comentar" : "guardar"));
+  $("#a-hold").addEventListener("click", () => act("espera"));
+  $("#a-reject").addEventListener("click", () => act("rechazar"));
+  function dirty() {
+    const f = readForm(), d = cur;
+    return ["caption", "publish_at", "collaborators", "alt"].some((k) => JSON.stringify(f[k]) !== JSON.stringify(val(d, k) ?? (k === "collaborators" || k === "alt" ? [] : "")));
+  }
+
+  start().catch((e) => { $("#login").hidden = false; $("#login-msg").textContent = "No se pudo cargar: " + e.message; });
+})();

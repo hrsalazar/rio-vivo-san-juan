@@ -87,6 +87,16 @@ Posts in `posts/` are published to @riovivo.sanjuan automatically at their time.
 
 If something fails, the error is saved in `last_error` and it retries up to 3 times. After that, `status` changes to `"error"` and GitHub emails the repo owner.
 
+### Team review page: riovivosanjuan.org/equipo
+The team reviews drafts at **riovivosanjuan.org/equipo** with one shared password. There are no user accounts and no database.
+- **What they can do:** see the slides and caption; edit the caption, publish time, alt text and Collab accounts; comment; and **Approve**, put **On hold**, or **Reject**.
+- **Approve** writes the post straight into `posts/`, and it publishes itself at its time. **On hold** or **Reject** on an approved post removes it from the queue. Posts already published can't be changed.
+- **How it stays private:** everything under `equipo/datos/` is encrypted (AES-256-GCM, key from the password with PBKDF2, 600,000 rounds). Without the password the files are unreadable. The page also holds an encrypted GitHub key, limited to this repository's contents, which it uses to save decisions. **Anyone with the password can approve posts,** so use a long passphrase and change it if someone leaves.
+- **Set up or change the password / GitHub key:** `python estrategia/plantillas/equipo.py configurar` (key only: `… equipo.py llave`). Run it yourself; it asks without showing what you type.
+- **Publish new drafts to the page:** `python estrategia/plantillas/equipo.py construir`, then commit and push `equipo/`.
+- **See and pull back the team's decisions:** `git pull`, then `… equipo.py estado` and `… equipo.py sincronizar`.
+- **Fine-grained GitHub key:** github.com/settings/personal-access-tokens/new → only this repository → *Contents: Read and write*. Set the longest expiry allowed; when it expires the page says so and you rerun `equipo.py llave`.
+
 ## Brand
 
 | | |
