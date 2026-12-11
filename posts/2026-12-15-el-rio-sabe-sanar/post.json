@@ -11,13 +11,15 @@
     "Súmate al rescate: síguenos en @riovivo.sanjuan. Próxima jornada: domingo 31 de enero, 9:00, Puente Juárez."
   ],
   "images": [
-    "slide-01.png",
-    "slide-02.png",
-    "slide-03.png",
-    "slide-04.png",
-    "slide-05.png",
-    "slide-06.png"
+    "slide-01.jpg",
+    "slide-02.jpg",
+    "slide-03.jpg",
+    "slide-04.jpg",
+    "slide-05.jpg",
+    "slide-06.jpg"
   ],
   "collaborators": [],
-  "status": "scheduled"
+  "status": "scheduled",
+  "aprobado_en": "2026-12-11T04:18:33.320Z",
+  "borrador": "01-el-rio-sabe-sanar"
 }
