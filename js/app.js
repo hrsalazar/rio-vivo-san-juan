@@ -186,19 +186,26 @@
   /* ================= PACTO "YO SOY RÍO" ================= */
   const nameIn = $("#pledge-name");
   const chipsEl = $("#pledge-chips");
-  chipsEl.innerHTML = COMPROMISOS.map((c, i) => `<label class="chip"><input type="radio" name="compromiso" id="comp-${i}" value="${i}" ${i === 0 ? "checked" : ""}><span>${esc(c)}</span></label>`).join("");
+  chipsEl.innerHTML = COMPROMISOS.map((c, i) => `<label class="chip"><input type="radio" name="compromiso" id="comp-${i}" value="${i}" ${i === 0 ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")
+    + `<label class="chip chip-own"><input type="radio" name="compromiso" id="comp-own" value="own"><span>+ Escribo mi propia idea</span></label>`;
+  const ownBox = $("#own-idea");
+  const ownIn = $("#pledge-own");
   const canvas = $("#card");
   const ctx = canvas.getContext("2d");
   const note = $("#pledge-note");
 
-  const wrap = (text, x, y, maxW, lh) => {
-    const words = text.split(" ");
+  const splitLines = (text, maxW) => {
+    const words = text.split(/\s+/);
     let line = "", lines = [];
     for (const w of words) {
       const test = line ? line + " " + w : w;
       if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
     }
     lines.push(line);
+    return lines;
+  };
+  const wrap = (text, x, y, maxW, lh) => {
+    const lines = splitLines(text, maxW);
     lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
     return y + lines.length * lh;
   };
@@ -206,7 +213,10 @@
   const drawCard = () => {
     const W = 1080, H = 1350, M = 90;
     const name = nameIn.value.trim();
-    const comp = COMPROMISOS[+(document.querySelector('input[name="compromiso"]:checked')?.value || 0)];
+    const pick = document.querySelector('input[name="compromiso"]:checked')?.value || "0";
+    const own = pick === "own";
+    const ownText = ownIn.value.trim().replace(/[.\s]+$/, "");
+    const comp = own ? (ownText || "Escribe tu idea") : COMPROMISOS[+pick];
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#0b3cb4"); g.addColorStop(1, "#072a86");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -252,9 +262,16 @@
     ctx.fillStyle = "rgba(255,255,255,.8)";
     ctx.font = '400 38px "Nunito", sans-serif';
     ctx.fillText("me comprometo a:", M, y + 14);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = '800 54px "Nunito", sans-serif';
-    wrap(comp + ".", M, y + 90, W - 2 * M, 66);
+    // el compromiso se achica si es largo, para no chocar con los ríos de abajo
+    ctx.fillStyle = own && !ownText ? "rgba(255,255,255,.45)" : "#ffffff";
+    const top = y + 90, bottom = 905;
+    let size = 54;
+    for (; size > 30; size -= 4) {
+      ctx.font = `800 ${size}px "Nunito", sans-serif`;
+      if (top + (splitLines(comp + ".", W - 2 * M).length - 1) * size * 1.22 <= bottom) break;
+    }
+    ctx.font = `800 ${size}px "Nunito", sans-serif`;
+    wrap(comp + ".", M, top, W - 2 * M, Math.round(size * 1.22));
 
     ctx.fillStyle = "#ffd23f";
     ctx.font = '800 64px "Baloo 2", sans-serif';
@@ -275,7 +292,13 @@
   ]).catch(() => {}).finally(drawCard);
   drawCard();
   nameIn.addEventListener("input", drawCard);
-  chipsEl.addEventListener("change", drawCard);
+  chipsEl.addEventListener("change", () => {
+    const own = $("#comp-own").checked;
+    ownBox.hidden = !own;
+    if (own) ownIn.focus();
+    drawCard();
+  });
+  ownIn.addEventListener("input", drawCard);
 
   const cardBlob = () => new Promise((res) => canvas.toBlob(res, "image/png"));
   const download = async () => {

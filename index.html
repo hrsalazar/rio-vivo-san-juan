@@ -265,12 +265,16 @@
       <fieldset>
         <legend>Mi compromiso</legend>
         <div class="chips" id="pledge-chips"></div>
+        <div class="own-idea" id="own-idea" hidden>
+          <label for="pledge-own">Tu idea</label>
+          <input id="pledge-own" type="text" maxlength="70" placeholder="Ej.: Llevo mi propia bolsa al mercado">
+        </div>
       </fieldset>
       <div class="pact-actions">
         <button class="btn" id="pledge-share" type="button">Compartir mi tarjeta</button>
         <button class="btn btn-ghost-dark" id="pledge-download" type="button">Descargar imagen</button>
       </div>
-      <p class="note" id="pledge-note" role="status">Tu tarjeta se crea en tu teléfono. No guardamos tu nombre.</p>
+      <p class="note" id="pledge-note" role="status">Tu tarjeta se crea en tu teléfono. No guardamos tu nombre ni tu idea.</p>
     </div>
     <div class="pact-preview">
       <canvas id="card" width="1080" height="1350" aria-label="Vista previa de tu tarjeta Yo soy Río"></canvas>
