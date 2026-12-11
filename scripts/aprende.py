@@ -315,6 +315,46 @@ def recomendaciones(r, tabla, com, fuentes, estad):
     return out
 
 
+# ---------------------------------------------------------------- cifras al día
+def cifras_actuales():
+    try:
+        return json.loads((ROOT / "data" / "instagram.json").read_text(encoding="utf-8")).get("stats") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def cifras_viejas(texto, st):
+    """Cifras acumuladas que se quedaron atrás (toneladas o número de jornadas menores a las actuales)."""
+    avisos = []
+    t, j = st.get("tonnes"), st.get("cleanups")
+    if t:
+        for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*(?:toneladas|tons?\b|t\b)", texto, re.I):
+            v = float(m.group(1).replace(",", "."))
+            if t * 0.5 <= v < t:
+                avisos.append(f"dice «{m.group(0)}» y la cifra actual es {t:g} toneladas")
+    if j:
+        for m in re.finditer(r"\b(\d{1,3})\s+jornadas\b", texto, re.I):
+            if j - 3 <= int(m.group(1)) < j:
+                avisos.append(f"dice «{m.group(0)}» y ya van {j} jornadas")
+    return avisos
+
+
+def revisar_cola():
+    """Publicaciones en la cola (posts/) que aún no salen y tienen cifras viejas."""
+    st, out = cifras_actuales(), []
+    for f in sorted((ROOT / "posts").glob("*/post.json")):
+        try:
+            p = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if p.get("status") in ("published", "publicado"):
+            continue
+        avisos = cifras_viejas(" ".join([p.get("caption", "")] + list(p.get("alt") or [])), st)
+        if avisos:
+            out.append({"post": f.parent.name, "avisos": avisos})
+    return out
+
+
 # ---------------------------------------------------------------- cifrar
 def cifrar(datos: bytes) -> bytes:
     """ECDH P-256 + HKDF-SHA256 + AES-256-GCM con la llave pública del equipo.
@@ -357,8 +397,12 @@ def main():
         "estadisticas": estad, "comunidad": com,
         "fuentes": datos.get("fuentes", {}),
         "recomendaciones": recomendaciones(r, tabla, com, datos.get("fuentes", {}), estad),
+        "cifras_viejas": revisar_cola(),
         "posts_analizados": len(h["posts"]),
     }
+    for c in reporte["cifras_viejas"]:
+        reporte["recomendaciones"].insert(0, f"Cifra desactualizada en la publicación programada {c['post']}: " + "; ".join(c["avisos"]) + ". Corregirla antes de que salga.")
+        print(f"AVISO cifras: {c['post']}: " + "; ".join(c["avisos"]))
     print(f"Aprendizaje: {len(h['posts'])} publicaciones, {len(com['personas'])} cuentas que interactúan, "
           f"{len(com['cuentas_nuevas'])} cuentas nuevas, fuentes: " + ", ".join(f"{k}={'ok' if v == 'ok' else 'sin permiso'}" for k, v in reporte["fuentes"].items()))
     if not PUB.exists():
