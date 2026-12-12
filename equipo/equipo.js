@@ -20,7 +20,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos";
+  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null;
   const imgCache = new Map(); // folder -> [{url, bytes}]
 
   /* ---------- cifrado ---------- */
@@ -183,7 +183,10 @@
     banner.hidden = !!TOKEN;
     banner.textContent = TOKEN ? "" : "Modo solo lectura: falta la llave de GitHub, así que no se pueden guardar cambios ni aprobar.";
     INDEX = JSON.parse(td.decode(await getBin("indice.bin"))).drafts;
+    try { VOCES = JSON.parse(td.decode(await getBin("voces.bin"))); } catch { VOCES = null; }
+    $("#voices-btn").hidden = $("#voices-banner").hidden = !VOCES;
     await refresh();
+    if (VOCES && location.hash === "#voces") openVoices();
   }
   $("#who").addEventListener("change", (e) => localStorage.setItem("rvsj-nombre", e.target.value.trim()));
   const quien = () => $("#who").value.trim() || "Alguien del equipo";
@@ -318,6 +321,83 @@
   }
   $("#learn-btn").addEventListener("click", openLearn);
   $("#learn-back").addEventListener("click", () => { $("#learn").hidden = true; $("#app").hidden = false; });
+
+  /* ---------- voces ---------- */
+  // Votación de la voz de los Reels. Los votos viven en decisiones.bin (DEC.voz.votos), cifrados como todo lo demás.
+  const votos = () => (DEC.voz && DEC.voz.votos) || [];
+  const mismo = (a, b) => a.trim().toLocaleLowerCase("es") === b.trim().toLocaleLowerCase("es");
+  const miVoto = (n) => votos().find((v) => mismo(v.quien, n));
+  const elegidas = new Set();
+  function pintaElegidas() {
+    const n = elegidas.size;
+    $("#voices-picked").textContent = n ? "Elegiste: " + VOCES.voces.filter((v) => elegidas.has(v.id)).map((v) => `${v.n}. ${v.nombre}`).join(" · ") : "Todavía no marcas ninguna voz.";
+    document.querySelectorAll("#voices-body input").forEach((i) => { i.checked = elegidas.has(i.value); i.disabled = !i.checked && n >= 3; });
+    $("#voices-save").disabled = !TOKEN || !n;
+  }
+  function vmsg(t, cls) { const m = $("#voices-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  function resultados() {
+    const s = $("#voices-results"), listo = !!miVoto($("#voices-who").value);
+    s.hidden = !listo; s.textContent = "";
+    if (!listo) return;
+    s.append(el("h2", null, "Cómo va la votación"), el("p", "fine", `${votos().length} ${votos().length === 1 ? "persona ha votado" : "personas han votado"}. Puedes cambiar tu voto: guárdalo otra vez con el mismo nombre.`));
+    const ol = el("ol", "lposts");
+    VOCES.voces.map((v) => ({ v, q: votos().filter((x) => x.voces.includes(v.id)) })).filter((x) => x.q.length)
+      .sort((a, b) => b.q.length - a.q.length || a.v.n - b.v.n)
+      .forEach(({ v, q }) => { const li = el("li"); li.append(el("b", null, `${v.n}. ${v.nombre}: ${q.length} `), el("span", "fine", q.map((x) => x.quien).join(", "))); ol.append(li); });
+    s.append(ol);
+    const notas = votos().filter((x) => x.comentario);
+    if (notas.length) { const ul = el("ul", "lposts"); notas.forEach((x) => { const li = el("li"); li.append(el("b", null, x.quien + ": "), el("span", null, x.comentario)); ul.append(li); }); s.append(el("h3", null, "Comentarios"), ul); }
+  }
+  function openVoices() {
+    $("#app").hidden = true; $("#voices").hidden = false; window.scrollTo(0, 0);
+    $("#voices-until").textContent = VOCES.hasta ? `Vota a más tardar el ${VOCES.hasta}.` : "";
+    const box = $("#voices-body"); box.textContent = "";
+    for (const [g, titulo] of [["female", "Voces de mujer"], ["male", "Voces de hombre"]]) {
+      const s = seccion(box, titulo); const ul = el("ul", "vlist"); s.append(ul);
+      VOCES.voces.filter((v) => v.genero === g).forEach((v) => {
+        const li = el("li"), a = el("audio"), lab = el("label", "vpick"), i = el("input");
+        a.controls = true; a.preload = "none"; a.src = v.muestra; a.setAttribute("aria-label", `Muestra de ${v.nombre}`);
+        a.addEventListener("play", () => document.querySelectorAll("#voices-body audio").forEach((o) => { if (o !== a) o.pause(); }));
+        a.addEventListener("error", () => { if (!li.querySelector(".down")) li.append(el("p", "down", "No se pudo cargar esta muestra.")); });
+        i.type = "checkbox"; i.value = v.id;
+        i.addEventListener("change", () => { if (i.checked) elegidas.add(v.id); else elegidas.delete(v.id); vmsg(""); pintaElegidas(); });
+        lab.append(i, el("span", null, "Es de mis favoritas"));
+        li.append(el("h3", null, `${v.n}. ${v.nombre}`), el("p", null, v.como));
+        if (v.ojo) li.append(el("p", "fine", v.ojo));
+        li.append(a, lab); ul.append(li);
+      });
+    }
+    $("#voices-who").value = $("#who").value;
+    const mio = miVoto($("#voices-who").value);
+    elegidas.clear(); (mio ? mio.voces : []).forEach((x) => elegidas.add(x));
+    $("#voices-note").value = mio ? mio.comentario || "" : "";
+    vmsg(TOKEN ? "" : "Solo lectura: falta la llave de GitHub, así que no se pueden guardar votos.");
+    pintaElegidas(); resultados();
+  }
+  async function votar() {
+    const n = $("#voices-who").value.trim();
+    if (!n) { vmsg("Escribe tu nombre para guardar tu voto.", "err"); $("#voices-who").focus(); return; }
+    const voto = { quien: n, voces: [...elegidas], comentario: $("#voices-note").value.trim(), fecha: new Date().toISOString() };
+    $("#voices-save").disabled = true; vmsg("Guardando…");
+    try {
+      await commit("Equipo: Vota por la voz de los Reels", async () => {
+        DEC.voz = { ...(DEC.voz || {}), votos: [...votos().filter((v) => !mismo(v.quien, n)), voto] };
+        return { files: [{ path: DEC_PATH, b64: b64e(await enc(te.encode(JSON.stringify(DEC)))) }], del: [] };
+      });
+      $("#who").value = n; localStorage.setItem("rvsj-nombre", n);
+      vmsg("¡Gracias! Tu voto quedó guardado.", "ok");
+      resultados();
+    } catch (e) { vmsg("No se guardó: " + e.message, "err"); }
+    pintaElegidas();
+  }
+  $("#voices-btn").addEventListener("click", openVoices);
+  $("#voices-go").addEventListener("click", openVoices);
+  $("#voices-save").addEventListener("click", votar);
+  $("#voices-back").addEventListener("click", () => {
+    document.querySelectorAll("#voices-body audio").forEach((a) => a.pause());
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    $("#voices").hidden = true; $("#app").hidden = false;
+  });
 
   /* ---------- lista ---------- */
   function renderList() {
