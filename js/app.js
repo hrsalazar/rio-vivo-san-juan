@@ -39,7 +39,7 @@
   const VISTAS = {
     local: {
       stations: [
-        ["Amealco", "Nace con agua digna"],
+        ["Amealco", "Aquí nace el río"],
         ["San Juan del Río", "Recibe descargas sin tratar"],
         ["Presa Centenario", "Tequis recibe el agua así"],
         ["Las Rosas", "Manantiales y quebradas lo oxigenan"]
@@ -47,8 +47,8 @@
       colors: ["#00e2c0", "#ff4f62", "#ff8a1f", "#00e2c0"],
       grad: [[0, "#00e2c0"], [.33, "#8a6d3b"], [.66, "#6b5a2e"], [1, "#00e2c0"]],
       sea: false,
-      lead: "Entre Amealco y San Juan del Río, el agua todavía corre digna. Al cruzar la ciudad recibe descargas urbanas e industriales sin el tratamiento adecuado, y esa agua se queda en la presa Centenario, en Tequisquiapan. No es justo que Tequis la reciba así. Río abajo, los manantiales y las quebradas como la de Las Rosas lo vuelven a oxigenar: si dejamos de enfermarlo, el río se recupera.",
-      label: "Nuestro tramo del río: nace en Amealco con agua digna, recibe descargas sin tratar en San Juan del Río, se estanca en la presa Centenario en Tequisquiapan y se oxigena en Las Rosas con manantiales y quebradas."
+      lead: "Su viaje empieza en Amealco. Al cruzar San Juan del Río recibe descargas urbanas e industriales sin el tratamiento adecuado, y esa agua se queda en la presa Centenario, en Tequisquiapan. No es justo que Tequis la reciba así. Río abajo, los manantiales y las quebradas como la de Las Rosas lo vuelven a oxigenar: si dejamos de enfermarlo, el río se recupera.",
+      label: "Nuestro tramo del río: nace en Amealco, recibe descargas sin tratar en San Juan del Río, se estanca en la presa Centenario en Tequisquiapan y se oxigena en Las Rosas con manantiales y quebradas."
     },
     cuenca: {
       stations: [
