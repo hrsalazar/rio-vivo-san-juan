@@ -78,7 +78,7 @@
       const p = await gh(`${R}/contents/posts/${x.name}/post.json?ref=${BRANCH}`, { headers: { Accept: "application/vnd.github.raw+json" } });
       if (!p) return;
       const slug = x.name.slice(11), prev = POSTS[slug];
-      if (!prev || prev.status === "published" || x.name > prev.folder) POSTS[slug] = { folder: x.name, status: p.status, permalink: p.permalink, publish_at: p.publish_at };
+      if (!prev || prev.status === "published" || x.name > prev.folder) POSTS[slug] = { folder: x.name, status: p.status, error: p.last_error, permalink: p.permalink, publish_at: p.publish_at };
     }));
   }
   async function folderFiles(folder) {
@@ -486,15 +486,18 @@
     $("#a-approve").textContent = e === "aprobado" ? "Guardar y mantener aprobado" : "Aprobar y programar";
     if (e === "publicado") msg("Esta publicación ya salió en Instagram: ya no se puede cambiar desde aquí.", "");
     else if (!TOKEN) msg("Solo lectura: falta la llave de GitHub.", "");
+    else if (e === "error") msg("No se pudo publicar. " + (POSTS[d.slug].error || "") + " Corrige y vuelve a aprobar.", "err");
     count();
   }
   const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó" };
   function fmtDate(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }); }
   function msg(t, cls) { const m = $("#d-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  const MAX_TAGS = 5; // límite de Instagram desde diciembre de 2025; el publicador rechaza más
+  const hashtags = (t) => new Set((t.match(/#[\p{L}\p{N}_]+/gu) || []).map((h) => h.toLowerCase())).size;
   function count() {
-    const t = $("#f-caption").value, tags = (t.match(/#[\p{L}\p{N}_]+/gu) || []).length;
-    const c = $("#f-count"); c.textContent = `${t.length} / 2,200 caracteres · ${tags} / 30 hashtags`;
-    c.classList.toggle("over", t.length > 2200 || tags > 30);
+    const t = $("#f-caption").value, tags = hashtags(t);
+    const c = $("#f-count"); c.textContent = `${t.length} / 2,200 caracteres · ${tags} / ${MAX_TAGS} hashtags`;
+    c.classList.toggle("over", t.length > 2200 || tags > MAX_TAGS);
   }
   $("#f-caption").addEventListener("input", count);
   $("#f-restore").addEventListener("click", () => { $("#f-caption").value = cur.caption; count(); });
@@ -526,7 +529,8 @@
     if (approving) {
       if (!f.caption) out.push("El texto está vacío.");
       if (f.caption.length > 2200) out.push("El texto pasa de 2,200 caracteres (límite de Instagram).");
-      if ((f.caption.match(/#[\p{L}\p{N}_]+/gu) || []).length > 30) out.push("Hay más de 30 hashtags (límite de Instagram).");
+      const n = hashtags(f.caption);
+      if (n > MAX_TAGS) out.push(`Hay ${n} hashtags e Instagram acepta ${MAX_TAGS}. Quita ${n - MAX_TAGS}.`);
       if (/\[X\]|\[ *\]/.test(f.caption + f.alt.join(" "))) out.push("Todavía hay espacios por llenar [X].");
       if (f.collaborators.length > 3) out.push("Instagram permite máximo 3 colaboradores.");
     }
@@ -536,18 +540,20 @@
   async function act(kind) {
     const d = cur, f = readForm();
     if (kind === "comentar" && !f.comment) return;
-    const probs = problems(f, kind === "aprobar");
+    // guardar algo ya aprobado cambia lo que se va a publicar: se revisa igual que al aprobar
+    const enCola = ["aprobado", "error"].includes(estado(d));
+    const probs = problems(f, kind === "aprobar" || (kind === "guardar" && enCola));
     if (probs.length) return msg(probs.join(" "), "err");
     if (kind === "aprobar") {
       const late = f.publish_at <= nowQro();
-      if (!confirm(late ? "La hora ya pasó: se publicará en Instagram en la próxima hora. ¿Aprobar?" : `Se publicará en Instagram el ${fmt(f.publish_at)} (hora de Querétaro). ¿Aprobar?`)) return;
+      if (!confirm(late ? "La hora ya pasó: se publicará en Instagram en unos minutos. ¿Aprobar?" : `Se publicará en Instagram el ${fmt(f.publish_at)} (hora de Querétaro). ¿Aprobar?`)) return;
     }
     if (kind === "rechazar" && !confirm("¿Rechazar esta publicación? No se publicará.")) return;
     const who = quien(), now = new Date().toISOString();
     msg("Guardando…", "");
     ["#a-approve", "#a-save", "#a-hold", "#a-reject"].forEach((q) => { $(q).disabled = true; });
     try {
-      const needMedia = kind === "aprobar" || (kind === "guardar" && estado(d) === "aprobado");
+      const needMedia = kind === "aprobar" || (kind === "guardar" && enCola);
       const imgs = needMedia ? await images(d) : null;
       const vid = needMedia && isReel(d) ? await video(d) : null;
       const verbo = { guardar: "Guarda cambios en", aprobar: "Aprueba", espera: "Pone en espera", rechazar: "Rechaza", comentar: "Comenta" }[kind];

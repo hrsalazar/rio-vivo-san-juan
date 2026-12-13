@@ -222,7 +222,10 @@ def main():
         reel = p.get("type") == "reel"
         tags = {h.lower() for h in re.findall(r"#\w+", p.get("caption", ""))}
         if len(tags) > MAX_HASHTAGS:
-            print(f"{folder.name}: tiene {len(tags)} hashtags; Instagram acepta {MAX_HASHTAGS}. Quiten algunos del texto. No se publicó.")
+            p.update(status="error", last_error=f"Tiene {len(tags)} hashtags; Instagram acepta {MAX_HASHTAGS}.")
+            print(f"{folder.name}: {p['last_error']} No se publicó.")
+            if not a.dry_run:
+                f.write_text(json.dumps(p, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             failed += 1
             continue
         if reel:

@@ -1,0 +1,53 @@
+# Hace que lo aprobado salga a su hora, sin depender del horario de GitHub (que se salta corridas).
+# Ver scripts/reloj.py. No usa el token de Instagram: solo enciende "Instagram ← publicar aprobadas".
+# El descanso de 1 hora está en Settings → Environments → reloj (wait timer). Mientras descansa no gasta servidor.
+
+name: Reloj de publicación
+
+on:
+  push:
+    branches: [main]
+    paths: ["posts/**", "scripts/reloj.py", ".github/workflows/reloj.yml"]
+  schedule:
+    - cron: "41 */3 * * *"    # respaldo: revive el reloj si algo lo detuvo
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Prueba: minutos para una publicación fingida (vacío = normal). No publica nada"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      sigue: ${{ steps.reloj.outputs.sigue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: reloj
+        env:
+          PRUEBA: ${{ inputs.prueba }}
+        run: |
+          if [ -n "$PRUEBA" ]; then python3 scripts/reloj.py --prueba "$PRUEBA"; else python3 scripts/reloj.py; fi
+
+  descansar:
+    needs: revisar
+    if: needs.revisar.outputs.sigue == 'si'
+    runs-on: ubuntu-latest
+    environment: reloj
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/reloj.py --relevo

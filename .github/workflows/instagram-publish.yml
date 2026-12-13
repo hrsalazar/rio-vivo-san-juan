@@ -1,5 +1,6 @@
 # Publica en Instagram las publicaciones APROBADAS de posts/ cuando llega su hora.
-# Corre cada hora en los servidores de GitHub; si no hay nada pendiente, termina en segundos.
+# Lo enciende a la hora exacta el "Reloj de publicación" (reloj.yml). El horario de abajo es solo un respaldo:
+# GitHub se salta muchas de esas corridas. Si no hay nada pendiente, termina en segundos.
 # Estar en posts/ con "status": "scheduled" = estar aprobado. Para cancelar, borra la carpeta
 # o cambia el status a "cancelled" antes de la hora.
 
@@ -35,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # lo más nuevo al empezar: si esperó en la fila, evita publicar dos veces lo mismo
 
       - uses: actions/setup-python@v5
         with:
@@ -66,5 +69,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add posts
           git commit -m "Instagram: estado de publicaciones"
-          git pull --rebase
-          git push
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          echo "No se pudo guardar el estado."; exit 1

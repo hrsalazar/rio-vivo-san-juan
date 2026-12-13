@@ -81,7 +81,7 @@ Posts in `posts/` are published to @riovivo.sanjuan automatically at their time.
    ```
    `publish_at` is Querétaro time. `collaborators` (optional) invites accounts to a Collab post; they must accept in the app.
 2. **Commit and push.** The website republishes and puts the images online as JPEG at `riovivosanjuan.org/posts/…`, which is where Instagram fetches them.
-3. **It publishes itself.** *Actions → "Instagram ← publicar aprobadas"* checks every hour. When a post's time has passed, it publishes it, at most 2 per run, after checking the daily quota. It then writes `status: "published"` and the `permalink` into `post.json`.
+3. **It publishes itself.** *Actions → "Instagram ← publicar aprobadas"* is started at the right minute by *"Reloj de publicación"* (`reloj.yml`), because GitHub's own hourly schedule skips many runs. It publishes whatever is due, at most 2 per run, after checking the daily quota. It then writes `status: "published"` and the `permalink` into `post.json`.
 4. **Cancel:** before the time, delete the folder or set `"status": "cancelled"`, then push. **Change the time:** edit `publish_at`.
 5. **Test without publishing:** *Run workflow* with "Prueba" ticked creates the post in Instagram's system and checks it is valid, but never publishes it.
 
