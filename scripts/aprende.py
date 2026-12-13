@@ -47,6 +47,8 @@ OUT = pathlib.Path(os.environ.get("RVSJ_EQUIPO_DATOS", ROOT / "equipo" / "datos"
 QRO = dt.timezone(dt.timedelta(hours=-6))  # Querétaro, UTC-6 todo el año
 META, META_FECHA = 1000, dt.date(2027, 2, 28)
 VENTANA_COMENTARIOS = 60  # días
+FRANJAS = ((6, "madrugada"), (12, "mañana (6–12)"), (15, "mediodía (12–15)"), (18, "tarde (15–18)"),
+           (21, "noche (18–21)"), (24, "noche tarde (21–24)"))
 K = 6  # fuerza del "acercar a neutral": un efecto necesita ~6 posts para pesar la mitad
 
 TEMAS = {  # tema -> palabras clave (en minúsculas, sin acentos)
@@ -86,7 +88,7 @@ def rasgos(caption, tipo, ts):
         "formato": {"CAROUSEL_ALBUM": "carrusel", "VIDEO": "reel", "REELS": "reel", "IMAGE": "foto"}.get(tipo, tipo.lower()),
         "temas": temas,
         "dia": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"][t.weekday()],
-        "hora": "mañana (6–12)" if 6 <= t.hour < 12 else "tarde (12–18)" if 12 <= t.hour < 18 else "noche (18–24)" if t.hour >= 18 else "madrugada",
+        "hora": next(n for tope, n in FRANJAS if t.hour < tope),
         "pregunta": "?" in primera,
         "largo": "corto (<400)" if len(c) < 400 else "medio (400–1000)" if len(c) < 1000 else "largo (>1000)",
         "primera": primera,
@@ -299,7 +301,10 @@ def recomendaciones(r, tabla, com, fuentes, estad):
     for clave, nombre in (("formato", "formato"), ("temas", "tema"), ("hora", "horario"), ("dia", "día")):
         claras = [x for x in tabla.get(clave, []) if x["n"] >= 3]
         if len(claras) >= 2:
-            out.append(f"Mejor {nombre}: {claras[0]['valor']} (×{claras[0]['efecto']} vs. lo normal, {claras[0]['n']} posts). Peor: {claras[-1]['valor']} (×{claras[-1]['efecto']}).")
+            a, b = claras[0], claras[-1]
+            seguro = "clara" in (a["señal"], b["señal"])
+            out.append(f"{'Mejor' if seguro else 'Pista, sin confirmar: mejor'} {nombre}: {a['valor']} (×{a['efecto']} vs. lo normal, {a['n']} posts). "
+                       f"Más flojo: {b['valor']} (×{b['efecto']}, {b['n']} posts)." + ("" if seguro else " La diferencia todavía puede ser casualidad."))
     if com["sin_responder"]:
         out.append(f"Hay {len(com['sin_responder'])} comentarios recientes sin respuesta. Responder en las primeras horas ayuda a que Instagram muestre más el post.")
     nuevos = [p for p in com["personas"] if p["etiquetas"]]
@@ -313,6 +318,26 @@ def recomendaciones(r, tabla, com, fuentes, estad):
     if fuentes.get("comentarios", "ok") != "ok" or fuentes.get("etiquetas", "ok") != "ok":
         out.append("Falta el permiso instagram_manage_comments: con él veríamos quién comenta y quién nos etiqueta, para descubrir cuentas nuevas.")
     return out
+
+
+# ---------------------------------------------------------------- fechas que vienen
+def fechas_proximas(hoy, dias=60):
+    """Fechas locales, nacionales y globales de data/fechas.json que están pasando o faltan `dias` días o menos."""
+    f = ROOT / "data" / "fechas.json"
+    if not f.exists():
+        return []
+    d0, out = dt.date.fromisoformat(hoy), []
+    for x in json.loads(f.read_text(encoding="utf-8"))["fechas"]:
+        ini, fin = dt.date.fromisoformat(x["fecha"]), dt.date.fromisoformat(x.get("hasta", x["fecha"]))
+        if fin >= d0 and (ini - d0).days <= dias:
+            out.append({**x, "faltan": max(0, (ini - d0).days)})
+    return out
+
+
+def aviso_fecha(x):
+    d = dt.date.fromisoformat(x["fecha"])
+    cuando = "ya empezó o es hoy" if not x["faltan"] else "es mañana" if x["faltan"] == 1 else f"faltan {x['faltan']} días"
+    return (f"Se acerca: {x['nombre']} ({d:%d/%m}, {cuando}{'; confirmar la fecha' if x.get('confirmar') else ''}). {x['idea']}")
 
 
 # ---------------------------------------------------------------- cifras al día
@@ -398,8 +423,12 @@ def main():
         "fuentes": datos.get("fuentes", {}),
         "recomendaciones": recomendaciones(r, tabla, com, datos.get("fuentes", {}), estad),
         "cifras_viejas": revisar_cola(),
+        "fechas": fechas_proximas(hoy),
         "posts_analizados": len(h["posts"]),
     }
+    # avisa con 3 a 21 días: lo que ya empezó se ve en la lista, no como pendiente
+    cerca = [x for x in reporte["fechas"] if 3 <= x["faltan"] <= 21][:4]
+    reporte["recomendaciones"][1:1] = [aviso_fecha(x) for x in cerca]
     for c in reporte["cifras_viejas"]:
         reporte["recomendaciones"].insert(0, f"Cifra desactualizada en la publicación programada {c['post']}: " + "; ".join(c["avisos"]) + ". Corregirla antes de que salga.")
         print(f"AVISO cifras: {c['post']}: " + "; ".join(c["avisos"]))

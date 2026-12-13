@@ -1,0 +1,244 @@
+{
+ "_nota": "Fechas para planear publicaciones. Las lee scripts/aprende.py cada mañana y avisa en la página del equipo (Aprendizaje). confirmar=true: la fecha exacta falta de confirmar. Saludos a todas las personas, sin mensajes religiosos ni partidistas.",
+ "fechas": [
+  {
+   "fecha": "2026-12-13",
+   "hasta": "2027-01-06",
+   "nombre": "Villa Navideña de Tequisquiapan",
+   "ambito": "local",
+   "idea": "Temporada alta: guía para visitantes, fotos #YoSoyRío en el Puente Juárez, aceite fuera del drenaje.",
+   "fuente": "https://amanecerqro.com/villa-navidena-tequisquiapan-2026-programa-horarios-actividades-gratuitas/"
+  },
+  {
+   "fecha": "2026-12-21",
+   "hasta": "2027-01-05",
+   "nombre": "Vacaciones escolares de invierno",
+   "ambito": "nacional",
+   "idea": "Contenido para familias y niñez: #DibujaTuRío.",
+   "fuente": "https://www.unotv.com/nacional/sep-calendario-escolar-2026-2027-primeras-vacaciones-fechas/"
+  },
+  {
+   "fecha": "2026-12-24",
+   "hasta": "2026-12-25",
+   "nombre": "Nochebuena y Navidad",
+   "ambito": "nacional",
+   "idea": "No programar publicaciones. Solo historias: saludo del equipo a todas las familias."
+  },
+  {
+   "fecha": "2026-12-28",
+   "nombre": "Día de los Inocentes",
+   "ambito": "nacional",
+   "idea": "No publicar datos ni denuncias ese día: se pueden tomar como broma."
+  },
+  {
+   "fecha": "2027-01-06",
+   "nombre": "Día de Reyes",
+   "ambito": "local",
+   "idea": "Historia: «¿Qué le pedirías a los Reyes para el río?».",
+   "fuente": "https://queretaro.gob.mx/documents/487042/1076423/AnuarioFiestas.pdf"
+  },
+  {
+   "fecha": "2027-01-26",
+   "nombre": "Día Mundial de la Educación Ambiental",
+   "ambito": "global",
+   "idea": "Galería de #DibujaTuRío, con permiso de las familias."
+  },
+  {
+   "fecha": "2027-02-01",
+   "nombre": "Puente de la Constitución",
+   "ambito": "nacional",
+   "idea": "Fin de semana largo en Tequis: recordar a visitantes que cuiden el río."
+  },
+  {
+   "fecha": "2027-02-02",
+   "nombre": "Día Mundial de los Humedales",
+   "ambito": "global",
+   "idea": "El plan de rescate incluye humedales: publicar «Sí hay un plan para el río».",
+   "fuente": "https://www.un.org/en/observances/world-wetlands-day"
+  },
+  {
+   "fecha": "2027-02-12",
+   "hasta": "2027-02-21",
+   "nombre": "Festival de papalotes en Tequisquiapan (mediados de febrero)",
+   "ambito": "local",
+   "idea": "Familias y visitantes en el pueblo: historia con papalotes y el río; invitar a la jornada.",
+   "confirmar": true,
+   "fuente": "https://www.zonaturistica.com/en/events-in/queretaro/tequisquiapan"
+  },
+  {
+   "fecha": "2027-02-14",
+   "nombre": "Día del Amor y la Amistad",
+   "ambito": "nacional",
+   "idea": "«Carta de amor al río» con mensajes de la comunidad."
+  },
+  {
+   "fecha": "2027-03-07",
+   "nombre": "Clean Up Australia Day",
+   "ambito": "global",
+   "idea": "Limpieza «Yo soy Río» en Sídney: dos ríos el mismo mes."
+  },
+  {
+   "fecha": "2027-03-14",
+   "nombre": "Día Internacional de Acción por los Ríos",
+   "ambito": "global",
+   "idea": "Registrar una actividad en el mapa y publicar desde el río."
+  },
+  {
+   "fecha": "2027-03-15",
+   "nombre": "Puente del natalicio de Benito Juárez",
+   "ambito": "nacional",
+   "idea": "Fin de semana largo: foto #YoSoyRío en el Puente Juárez."
+  },
+  {
+   "fecha": "2027-03-22",
+   "nombre": "Día Mundial del Agua",
+   "ambito": "global",
+   "idea": "Carrusel del acuífero de Tequis y «Memorias del Río»: aniversario del primer Festival ¡VIVE!!! 2025. Revisar el tema oficial en unwater.org.",
+   "fuente": "https://www.unwater.org/our-work/world-water-day"
+  },
+  {
+   "fecha": "2027-03-22",
+   "hasta": "2027-04-02",
+   "nombre": "Vacaciones de Semana Santa",
+   "ambito": "nacional",
+   "idea": "Temporada alta de visitas: volver a publicar la guía para visitantes.",
+   "confirmar": true,
+   "fuente": "https://www.infobae.com/mexico/2026/07/16/vacaciones-de-invierno-semana-santa-y-mas-las-fechas-del-ciclo-escolar-sep-2026-2027/"
+  },
+  {
+   "fecha": "2027-03-28",
+   "nombre": "Domingo de Pascua: choca con la jornada de marzo",
+   "ambito": "equipo",
+   "idea": "Decidir con tiempo si la jornada se pasa al domingo 21 de marzo (víspera del Día Mundial del Agua)."
+  },
+  {
+   "fecha": "2027-04-04",
+   "hasta": "2027-06-06",
+   "nombre": "Campañas y elecciones en Querétaro (6 de junio)",
+   "ambito": "local",
+   "idea": "Cuidar la neutralidad: sin Collabs, fotos ni etiquetas con candidaturas o partidos. Revisar antes de etiquetar a gobiernos: pueden tener limitada su comunicación.",
+   "confirmar": true,
+   "fuente": "https://www.liderempresarial.com/elecciones-2027-en-queretaro-estas-son-las-fechas-relevantes-del-proceso/"
+  },
+  {
+   "fecha": "2027-04-22",
+   "nombre": "Día de la Tierra",
+   "ambito": "global",
+   "idea": "Aniversario del convenio de los cinco municipios (22 abr 2022): qué se cumplió y qué falta."
+  },
+  {
+   "fecha": "2027-04-30",
+   "nombre": "Día de la Niña y el Niño",
+   "ambito": "nacional",
+   "idea": "Los dibujos de #DibujaTuRío, sin caras y con permiso."
+  },
+  {
+   "fecha": "2027-05-14",
+   "hasta": "2027-06-06",
+   "nombre": "Feria del Queso y el Vino en Tequisquiapan (mayo–junio)",
+   "ambito": "local",
+   "idea": "Muchos visitantes: proponer a la feria y a viñedos un mensaje conjunto de agua y residuos.",
+   "confirmar": true,
+   "fuente": "https://queretaro.travel/noticias/international-festival-of-art-cheese-and-wine-2025-inaugurated-in-tequisquiapan/?lang=en"
+  },
+  {
+   "fecha": "2027-05-22",
+   "nombre": "Día Internacional de la Diversidad Biológica",
+   "ambito": "global",
+   "idea": "Aves, peces y ahuehuetes de la ribera."
+  },
+  {
+   "fecha": "2027-06-05",
+   "nombre": "Día Mundial del Medio Ambiente",
+   "ambito": "global",
+   "idea": "Aliados del año. Ojo: es la víspera de la elección; nada que parezca propaganda."
+  },
+  {
+   "fecha": "2027-06-08",
+   "nombre": "Día Mundial de los Océanos",
+   "ambito": "global",
+   "idea": "«Ríos sanos, mares sanos», sin exagerar el viaje hasta el mar."
+  },
+  {
+   "fecha": "2027-06-24",
+   "nombre": "Fiesta de San Juan Bautista en San Juan del Río",
+   "ambito": "local",
+   "idea": "Saludo a la ciudad hermana del río, con una foto del San Juan en su tramo.",
+   "fuente": "https://queretaro.gob.mx/documents/487042/1076423/AnuarioFiestas.pdf"
+  },
+  {
+   "fecha": "2027-07-01",
+   "hasta": "2027-07-31",
+   "nombre": "Julio sin plástico",
+   "ambito": "global",
+   "idea": "Auditoría de marcas: ¿de quién es esta basura?"
+  },
+  {
+   "fecha": "2027-07-08",
+   "nombre": "Día del Árbol",
+   "ambito": "nacional",
+   "idea": "Ahuehuetes plantados en 2026: cómo van. Es jueves: publicar el viernes 9."
+  },
+  {
+   "fecha": "2027-07-22",
+   "hasta": "2027-07-24",
+   "nombre": "Fiesta del barrio de La Magdalena y aniversario de Tequisquiapan (24 de julio)",
+   "ambito": "local",
+   "idea": "«Mi río, mi recuerdo»: fotos antiguas del pueblo y su río.",
+   "confirmar": true,
+   "fuente": "https://queretaro.gob.mx/documents/487042/1076423/AnuarioFiestas.pdf"
+  },
+  {
+   "fecha": "2027-08-15",
+   "nombre": "Fiesta patronal de Tequisquiapan",
+   "ambito": "local",
+   "idea": "Saludo al pueblo y recordatorio de fiesta limpia: basura en su lugar y lejos del río.",
+   "fuente": "https://queretaro.gob.mx/documents/487042/1076423/AnuarioFiestas.pdf"
+  },
+  {
+   "fecha": "2027-09-15",
+   "hasta": "2027-09-16",
+   "nombre": "Fiestas patrias",
+   "ambito": "nacional",
+   "idea": "Historia: el ahuehuete, árbol nacional, crece en nuestro río."
+  },
+  {
+   "fecha": "2027-09-20",
+   "nombre": "Día Mundial de la Limpieza",
+   "ambito": "global",
+   "idea": "Registrar la jornada de septiembre y anunciarla."
+  },
+  {
+   "fecha": "2027-09-26",
+   "nombre": "Día Mundial de los Ríos, el mismo día que la jornada",
+   "ambito": "global",
+   "idea": "La jornada más grande del año: registrar el evento e invitar a medios y aliados.",
+   "fuente": "https://worldriversday.com/world-rivers-day-event-registration-form/"
+  },
+  {
+   "fecha": "2027-11-01",
+   "hasta": "2027-11-02",
+   "nombre": "Día de Muertos",
+   "ambito": "nacional",
+   "idea": "Ofrenda al río y a los manantiales que se perdieron."
+  },
+  {
+   "fecha": "2027-11-15",
+   "nombre": "Puente de la Revolución",
+   "ambito": "nacional",
+   "idea": "Fin de semana largo: guía para visitantes."
+  },
+  {
+   "fecha": "2027-11-28",
+   "nombre": "Segundo aniversario de las jornadas (jornada de noviembre)",
+   "ambito": "equipo",
+   "idea": "Resultados de dos años y agradecimiento a toda la comunidad."
+  },
+  {
+   "fecha": "2027-12-05",
+   "nombre": "Día Internacional del Voluntariado",
+   "ambito": "global",
+   "idea": "Retratos de quienes limpian el río, con su permiso."
+  }
+ ]
+}

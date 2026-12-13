@@ -162,6 +162,8 @@ Every morning, after the Instagram sync, `scripts/aprende.py` reads (read-only) 
 - `aprendizaje/historial.json` (public): only our own posts' public numbers. No names.
 - `equipo/datos/aprendizaje.bin`: the full report, encrypted with the team's public key (`aprendizaje/publica.pem`). Only the team page can open it, with the team password, under **Aprendizaje**.
 - If the step fails, the site still updates. Permissions it can use if the Meta app has them: `instagram_manage_comments` (comments and tags) and `instagram_manage_insights` (reach, saves, shares).
+- `data/fechas.json` lists local, national and global dates worth planning for. The report shows the next 60 days and flags anything 3 to 21 days away. To add one, copy an entry; `"confirmar": true` marks dates that still need checking. Local fiestas and school holidays change, so review the list every December.
+- Day and time effects are labelled as unconfirmed until there is enough data.
 - The publisher refuses posts with more than 5 hashtags (Instagram's limit since December 2025).
 
 ## Clean-up figures (12 jornadas · people · tonnes)

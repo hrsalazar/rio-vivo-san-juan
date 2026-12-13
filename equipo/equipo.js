@@ -269,6 +269,17 @@
       const s = seccion(box, "Qué hacer ahora"); const ul = el("ul");
       r.recomendaciones.forEach((x) => ul.append(el("li", null, x))); s.append(ul);
     }
+    if ((r.fechas || []).length) {
+      const s = seccion(box, "Fechas que vienen", "Días locales, nacionales y globales para planear publicaciones con tiempo.");
+      const ul = el("ul", "lposts");
+      r.fechas.forEach((x) => {
+        const dia = (t) => { const [, m, d] = t.split("-"); return `${+d} ${MESES[+m - 1]}`; };
+        const li = el("li"); li.append(el("b", null, `${dia(x.fecha)}${x.hasta ? " al " + dia(x.hasta) : ""} · ${x.nombre}`),
+          el("span", "fine", ` ${x.ambito}${x.confirmar ? " · confirmar la fecha" : ""}`), el("div", null, x.idea));
+        ul.append(li);
+      });
+      s.append(ul);
+    }
     const c = r.comunidad || {};
     if ((c.sin_responder || []).length) {
       const s = seccion(box, "Comentarios sin responder", "Responder pronto hace que Instagram muestre más la publicación.");
