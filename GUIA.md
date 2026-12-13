@@ -90,7 +90,7 @@ If something fails, the error is saved in `last_error` and it retries up to 3 ti
 ### Reels (video)
 A post can also be a Reel. Its `post.json` uses `"type": "reel"`, `"video": "video.mp4"` (9:16, H.264 + AAC), `"cover": "portada.jpg"` (optional) and `"share_to_feed": true`, with `"images": []`. The website serves the MP4 as is at `riovivosanjuan.org/posts/<folder>/video.mp4`. Instagram downloads and processes it, which can take a few minutes. To test without publishing: *Run workflow* with "Prueba" ticked and a public MP4 link in "test_video".
 
-Reels are made from a carousel's slides plus a short narration script, using `estrategia/plantillas/video.py` (private). It needs `ffmpeg` and the `piper-tts` voice engine.
+Reels are made from a carousel's slides plus a short narration script, using `estrategia/plantillas/video.py` (private). The narration comes first, from `voz_eleven.py` (ElevenLabs), with one of the team's three voices named in the Reel's `"voice"` field. Without a narration the video isn't made. It needs `ffmpeg` and an ElevenLabs key.
 
 ### Team review page: riovivosanjuan.org/equipo
 The team reviews drafts at **riovivosanjuan.org/equipo** with one shared password. There are no user accounts and no database.
