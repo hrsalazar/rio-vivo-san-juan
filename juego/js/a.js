@@ -15,14 +15,15 @@ let elegida = null, terminado = false, conGarza = false, ultimaAccion = 0, histo
 const vistas = new Map(); // pos → dibujo
 
 const datos = cargaDatos();
-const esc = await crearEscena($("#escena"), R.FILAS, R.COLS);
+const esc = await crearEscena($("#escena"), R.FILAS, R.COLS, { pie: (h) => Math.max(0, h + 14 - (h - 178 - 0.354 * Math.min(196, h * 0.25)) / 0.646) }); // en pantallas bajitas sube, para que los botones no tapen la última orilla
 const { agua, cosas, bajo } = esc;
 for (let i = 0; i < R.FILAS + 2; i++) R.paso(est, entrada, piezas, riegos, efectos);
 agua.estado(est);
 esc.matas(54);
 
 // ---- lo que ya está en la orilla
-const poner = (t, x, y, k = 1, ay = 0.9) => { const s = Arte.sprite(t, 0.5, ay); s.position.set(x, y); s.scale.set(s.scale.x * k); s.zIndex = y; cosas.addChild(s); return s; };
+const TAM = 1.22; // en perspectiva todo se ve más chico: se dibuja un poco más grande
+const poner = (t, x, y, k = 1, ay = 0.9) => { const s = Arte.sprite(t, 0.5, ay); s.position.set(x, y); s.scale.set(s.scale.x * k * TAM); s.zIndex = y; cosas.addChild(s); return s; };
 const yT = R.S_TUBO * ALTO, yC = R.S_COCINA * ALTO, yH = R.S_HUERTO * ALTO;
 const xT = centro(yT) + medio(yT), xC = centro(yC) - medio(yC), xH = centro(yH) + medio(yH);
 const tubo = poner(Arte.tubo(), xT + 52, yT + 30, 0.95);
@@ -43,13 +44,13 @@ function dibuja(tipo, pos) {
   const { x, y } = lugarXY(tipo, pos);
   let s;
   if (tipo === "arbol") {
-    s = Arte.arbol(0.8, pos); s.position.set(x, y + 26); s.zIndex = y + 26; cosas.addChild(s); s.crecer(calma);
+    s = Arte.arbol(0.8 * TAM, pos); s.position.set(x, y + 26); s.zIndex = y + 26; cosas.addChild(s); s.crecer(calma);
     if (!calma) gsap.delayedCall(0.6, () => esc.chispas(Arte.hoja(), x, y - 110, { n: 16, radio: 130, dur: 1.5 }));
   } else {
-    s = { piedra: () => poner(Arte.piedra(pos % 3), x, y, 1.05, 0.62), humedal: () => poner(Arte.juncos(pos % 3), x, y + 30, 1.05), planta: () => poner(Arte.planta(), x, y, 0.84), botella: () => poner(Arte.botella(), x, y, 0.92) }[tipo]();
+    s = { piedra: () => Object.assign(poner(Arte.piedra(pos % 3), x, y, 1.05, 0.62), { alto: -14 }), humedal: () => poner(Arte.juncos(pos % 3), x, y + 30, 1.05), planta: () => poner(Arte.planta(), x, y, 0.84), botella: () => poner(Arte.botella(), x, y, 0.92) }[tipo]();
     const k = s.scale.x;
     if (calma) { s.alpha = 0; gsap.to(s, { alpha: 1, duration: 0.5 }); }
-    else if (tipo === "piedra") gsap.from(s, { y: y - 260, duration: 0.42, ease: "power2.in" });
+    else if (tipo === "piedra") gsap.from(s, { alto: 300, duration: 0.42, ease: "power2.in" });
     else gsap.fromTo(s.scale, { x: k * 0.3, y: 0 }, { x: k, y: k, duration: 0.9, ease: "elastic.out(1,0.55)" });
   }
   if (tipo === "planta") gsap.to(tubo, { alpha: 0, duration: 0.5 });
@@ -73,7 +74,7 @@ function riega() {
   for (let i = 0; i < (calma ? 2 : 9); i++) {
     const g = Arte.sprite(Arte.gota()), x0 = xH - 30, y0 = yH + 10; g.scale.set(0.11 + Math.random() * 0.08); g.position.set(x0, y0); esc.aire.addChild(g);
     const x1 = xH + 60 + Math.random() * 90, y1 = yH - 10 + Math.random() * 40, k = { v: 0 };
-    gsap.to(k, { v: 1, duration: 0.75, delay: i * 0.05, ease: "none", onUpdate() { g.position.set(x0 + (x1 - x0) * k.v, y0 + (y1 - y0) * k.v - Math.sin(k.v * 3.14) * 130); }, onComplete: () => g.destroy() });
+    gsap.to(k, { v: 1, duration: 0.75, delay: i * 0.05, ease: "none", onUpdate() { g.position.set(x0 + (x1 - x0) * k.v, y0 + (y1 - y0) * k.v); g.alto = Math.sin(k.v * 3.14) * 130; }, onComplete: () => g.destroy() });
   }
   sonido.toca("gota"); cambia();
   if (riegos === 2) dice("Tu huerto bebe. A quien sigue le llegará un poco menos de agua.", 5);
@@ -100,7 +101,7 @@ function cambia() {
   const n = R.aguaHuerto(piezas, riegos);
   if (n !== nivelHuerto) {
     nivelHuerto = n; matas.texture = Arte.huerto(n);
-    if (!calma) gsap.fromTo(matas.scale, { y: 0.4 }, { y: 0.475, duration: 0.7, ease: "elastic.out(1,0.4)" });
+    if (!calma) gsap.fromTo(matas.scale, { y: 0.4 * TAM }, { y: 0.475 * TAM, duration: 0.7, ease: "elastic.out(1,0.4)" });
     if (n === 3) esc.chispas(Arte.luz(), matas.x, matas.y - 60, { n: 14, color: 0xffd23f, radio: 110, tam: 0.2, sube: 50 });
   }
   for (const m of marcas) m.b.classList.toggle("resuelta", piezas.some((p) => p.tipo === m.tipo));
@@ -144,7 +145,7 @@ function pintaLugares() {
     const m = lugarXY(elegida, pos), p = esc.aPantalla(m.x, m.y), c = R.col(pos);
     const b = nodo("button", { type: "button", className: "lugar" });
     b.setAttribute("aria-label", `${NOMBRES[elegida].replace("\u00ad", "")}: altura ${R.fila(pos) + 1}, ${["orilla izquierda", "borde izquierdo", "centro", "borde derecho", "orilla derecha"][c]}`);
-    b.style.left = `${p.x}px`; b.style.top = `${p.y}px`;
+    b.style.left = `${p.x}px`; b.style.top = `${p.y}px`; b.style.transform = `scale(${Math.min(1, 0.45 + p.s).toFixed(2)})`;
     b.onclick = () => { const t = elegida; if (coloca(t, pos)) (botones[t].disabled ? $("#pasar") : botones[t]).focus({ preventScroll: true }); };
     capaLugares.append(b);
   }
@@ -236,7 +237,7 @@ esc.cada((dt, t) => {
   libelulas.forEach((l, i) => {
     l.alpha += ((s.vida > 0.4 + i * 0.08 ? 0.95 : 0) - l.alpha) * Math.min(1, dt);
     const y = 520 + i * 190 + Math.sin(t * 0.9 + l.f) * 60, nx = centro(y) + Math.sin(t * 0.6 + l.f * 2) * 170 + Math.sin(t * 7 + l.f) * 4;
-    l.rotation = Math.atan2(y - l.y, nx - l.x) * 0.6; l.position.set(nx, y);
+    l.rotation = Math.atan2(y - l.y, nx - l.x) * 0.6; l.position.set(nx, y); l.alto = 34 + Math.sin(t * 2 + l.f) * 12;
   });
   if (garzaS?.volando) garzaS.aletea(t);
   if (esc.despierto && !conGarza && !terminado && !abierta() && t - ultimaAccion > 2.4 && R.vuelveLaGarza(est, entrada, piezas, riegos)) vuelve();
@@ -254,7 +255,7 @@ function pista() {
 function vuelve() {
   conGarza = true; elige(null);
   const y = 0.74 * ALTO, x = centro(y) - medio(y) + 36;
-  esc.rayos(centro(700) - 130, -60);
+  esc.rayos();
   sonido.toca("garza");
   garzaS = esc.llegaGarza(x, y, () => {
     dice("Ya desperté. Gracias.", 7);

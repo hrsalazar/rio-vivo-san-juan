@@ -2,7 +2,11 @@
   "_nota": "Datos del juego. aprobado=false: falta la revisión de la persona especialista. En la versión pública, un dato sin aprobar no aparece.",
   "agua": {
     "pregunta": "¿Qué le falta al agua cuando vuelve al río sin tratamiento suficiente?",
-    "opciones": ["Frío", "Oxígeno", "Sal"],
+    "opciones": [
+      "Frío",
+      "Oxígeno",
+      "Sal"
+    ],
     "correcta": 1,
     "texto": "Sin oxígeno, los peces se van. En un estudio del río, algunas muestras casi no tenían: 0.01 mg/L. El mínimo que usó ese estudio era 2.",
     "despierta": "Cuando el agua se trata antes de volver a mí, respiro.",
@@ -13,12 +17,31 @@
   },
   "aceite": {
     "pregunta": "¿Cuánta agua crees que puede contaminar un litro de aceite de cocina?",
-    "opciones": ["40 litros", "4,000 litros", "40,000 litros"],
+    "opciones": [
+      "40 litros",
+      "4,000 litros",
+      "40,000 litros"
+    ],
     "correcta": 2,
     "texto": "Un solo litro puede contaminar hasta 40,000 litros de agua.",
     "despierta": "Ya frío, una persona adulta lo guarda en una botella bien cerrada, que va con la basura. Nunca al fregadero.",
     "fuente": "UNAM, en Milenio",
     "anio": "consultado en 2026",
+    "revisar_antes_de": "2027-01-20",
+    "aprobado": false
+  },
+  "planta": {
+    "pregunta": "En la cuenca hay 28 plantas municipales que limpian el agua usada. ¿Cuánto limpiaban en 2021?",
+    "opciones": [
+      "Casi todo lo que podían",
+      "La mitad de lo que podían",
+      "Menos de la mitad"
+    ],
+    "correcta": 2,
+    "texto": "Limpiaban 296 litros por segundo y podían limpiar 738: cerca del 40 %.",
+    "despierta": "Cada gota que pasa por una planta vuelve más limpia a mí. Todavía falta tratar mucha.",
+    "fuente": "Proyecto de rescate del Río San Juan, con el inventario nacional de plantas",
+    "anio": "datos de 2021",
     "revisar_antes_de": "2027-01-20",
     "aprobado": false
   }

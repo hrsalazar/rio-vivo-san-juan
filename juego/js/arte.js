@@ -77,7 +77,7 @@ export function arbol(escala = 1, semilla = 1) {
     return s;
   });
   c.addChild(so, tr, ...hojas);
-  c.vivo = 1;
+  c.vivo = 1; c.tr = tr; c.hojas = hojas;
   // rama por rama
   c.crecer = (calma) => {
     if (calma) { c.alpha = 0; return gsap.to(c, { alpha: 1, duration: 0.6 }); }
@@ -225,6 +225,25 @@ export const planta = () => tex("planta", 190, 130, (x) => { // tanques que limp
   x.strokeStyle = "#0b3cb4"; x.lineWidth = 6; x.beginPath(); x.moveTo(73, 62); x.quadraticCurveTo(76, 46, 88, 62); x.moveTo(119, 62); x.quadraticCurveTo(122, 46, 134, 62); x.stroke();
   x.fillStyle = "#00c3f5"; x.beginPath(); x.moveTo(98, 8); x.bezierCurveTo(122, 36, 112, 52, 98, 52); x.bezierCurveTo(84, 52, 74, 36, 98, 8); x.fill();
   elipse(x, 91, 38, 4, 7, "rgba(255,255,255,.7)", 0.3);
+});
+// quien vive río abajo, con un vaso: 0 espera, 1 le llega clara, 2 le llega turbia o sucia
+export const persona = (m = 0) => tex("persona" + m, 120, 150, (x) => {
+  suelo(x, 60, 143, 36, 7);
+  x.fillStyle = "#8f5532"; x.fillRect(46, 116, 10, 24); x.fillRect(64, 116, 10, 24);
+  x.fillStyle = "#ffd23f"; x.beginPath(); x.roundRect(40, 136, 18, 8, 4); x.roundRect(62, 136, 18, 8, 4); x.fill();
+  x.fillStyle = "#0b3cb4"; x.beginPath(); x.roundRect(41, 100, 38, 24, 6); x.fill();
+  x.fillStyle = grad(x, 70, 112, "#ff7a82", "#f04357"); x.beginPath(); x.roundRect(37, 70, 46, 40, 13); x.fill();
+  x.strokeStyle = "#8f5532"; x.lineWidth = 9; x.lineCap = "round";
+  x.beginPath(); x.moveTo(40, 80); x.quadraticCurveTo(m === 1 ? 16 : 26, m === 1 ? 66 : 96, m === 1 ? 18 : 34, m === 1 ? 48 : 102); x.stroke();
+  x.beginPath(); x.moveTo(80, 80); x.quadraticCurveTo(94, 92, 99, 84); x.stroke();
+  x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.roundRect(90, 58, 22, 30, 4); x.fill();
+  if (m) { x.fillStyle = m === 1 ? "#1aa9f0" : "#83802f"; x.beginPath(); x.roundRect(93, 65, 16, 21, 3); x.fill(); }
+  elipse(x, 60, 30, 31, 29, "#2b1a18"); elipse(x, 60, 42, 26, 26, "#b0703f"); elipse(x, 35, 44, 5, 7, "#b0703f"); elipse(x, 85, 44, 5, 7, "#b0703f");
+  x.fillStyle = "#2b1a18"; x.beginPath(); x.moveTo(33, 36); x.quadraticCurveTo(38, 14, 60, 15); x.quadraticCurveTo(83, 14, 87, 36); x.quadraticCurveTo(74, 25, 62, 29); x.quadraticCurveTo(46, 25, 33, 36); x.fill();
+  x.strokeStyle = "#2b1a18"; x.lineWidth = 3.4;
+  if (m === 1) { for (const e of [50, 70]) { x.beginPath(); x.arc(e, 45, 4.5, 3.4, 6.1); x.stroke(); } x.fillStyle = "#fff"; x.beginPath(); x.arc(60, 53, 9, 0, 3.15); x.fill(); }
+  else { for (const e of [50, 70]) elipse(x, e, 44, 3.4, 4.2, "#2b1a18"); x.beginPath(); if (m === 2) { x.arc(60, 62, 7, 3.6, 5.8); x.moveTo(43, 37); x.lineTo(52, 34); x.moveTo(77, 37); x.lineTo(68, 34); } else { x.moveTo(55, 56); x.lineTo(65, 56); } x.stroke(); }
+  elipse(x, 41, 53, 5, 3, "rgba(255,90,90,.35)"); elipse(x, 79, 53, 5, 3, "rgba(255,90,90,.35)");
 });
 export const cocina = () => tex("cocina", 180, 170, (x) => {
   suelo(x, 90, 152, 82, 14);

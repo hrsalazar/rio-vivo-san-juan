@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#051d5e">
+<title>Ábrele paso al río · Yo soy Río: el juego</title>
+<link rel="icon" href="../img/logo.png">
+<link rel="stylesheet" href="juego.css">
+<script defer src="libs/pixi-8.23.0.min.js"></script>
+<script defer src="libs/pixi-csp-8.23.0.min.js"></script>
+<script defer src="libs/gsap-3.15.1.min.js"></script>
+<script defer src="libs/howler-core-2.2.4.min.js"></script>
+<script type="module" src="js/c.js"></script>
+</head>
+<body class="c">
+<main>
+  <div id="escena"></div>
+  <div id="causas"></div>
+  <div id="nombres"></div>
+
+  <header class="arriba">
+    <div id="tarea"><p id="haz" role="status" aria-live="polite"></p><div id="pasos" aria-hidden="true"></div></div>
+    <button id="sonido" type="button" class="redondo" aria-pressed="false" aria-label="Encender el sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </header>
+
+  <p id="voz" role="status" aria-live="polite"></p>
+
+  <p id="tramo"></p>
+  <footer class="abajo">
+    <div class="sobre">
+      <p class="contador" id="nivel">1 de 4</p>
+      <button id="deshacer" type="button" class="chico">Otra vez</button>
+    </div>
+  </footer>
+
+  <section id="portada">
+    <p id="de" class="de"></p>
+    <p id="frase" class="frase"></p>
+    <p id="cuantas"></p>
+    <button id="empezar" type="button">Empezar</button>
+  </section>
+
+  <section id="ficha" role="dialog" aria-modal="true" aria-label="El río te cuenta" tabindex="-1" hidden></section>
+  <noscript><p class="sin">Este juego necesita JavaScript.</p></noscript>
+</main>
+</body>
+</html>

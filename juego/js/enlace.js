@@ -8,7 +8,7 @@ export const FRASES = [
   "Te lo dejo lo más limpio que pude.", "Ahora te toca a ti. Yo confío.", "Mira quién volvió al río.", "Cuídalo y pásalo.",
 ];
 export const MAX_TRAMOS = 5;
-const VERSION = 1;
+const VERSION = 1, VERSION_C = 2; // la 2 es "Ábrele paso al río"
 
 function escritor() {
   const bits = [];
@@ -30,10 +30,10 @@ const b64 = {
   a: (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)),
 };
 
-// r = { juego:"a"|"b", sucio, aceite, oxi, caudal, personas, quien, rio, frase, tramos:[{piezas:[{tipo,pos}], riegos}] }
+// r = { juego:"a"|"b"|"c", sucio, aceite, oxi, caudal, personas, quien, rio, frase, tramos:[{piezas:[{tipo,pos}], riegos}] }
 export function codificar(r) {
   const w = escritor();
-  w.pon(VERSION, 4); w.pon(r.juego === "b" ? 1 : 0, 1);
+  w.pon(r.juego === "c" ? VERSION_C : VERSION, 4); w.pon(r.juego === "b" ? 1 : 0, 1);
   for (const k of ["sucio", "aceite", "oxi", "caudal"]) w.pon(a6(r[k]), 6);
   w.pon(Math.min(16383, r.personas), 14); w.pon(r.quien & 255, 8); w.pon(r.rio & 0xffffff, 24); w.pon(r.frase & 3, 2);
   const tr = (r.tramos || []).slice(-MAX_TRAMOS);
@@ -53,8 +53,9 @@ export function decodificar(texto) {
     const todo = b64.a(texto), bytes = todo.slice(0, -2);
     if (suma(bytes) !== ((todo[todo.length - 2] << 8) | todo[todo.length - 1])) return null;
     const lee = lector(bytes);
-    if (lee(4) !== VERSION) return null;
-    const r = { juego: lee(1) ? "b" : "a" };
+    const ver = lee(4), bit = lee(1);
+    if (ver !== VERSION && ver !== VERSION_C) return null;
+    const r = { juego: ver === VERSION_C ? "c" : bit ? "b" : "a" };
     for (const k of ["sucio", "aceite", "oxi", "caudal"]) r[k] = lee(6) / 63;
     r.personas = lee(14); r.quien = lee(8); r.rio = lee(24); r.frase = lee(2);
     const n = lee(3);

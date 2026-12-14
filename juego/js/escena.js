@@ -1,10 +1,10 @@
-// Lo que comparten las dos versiones: la cámara, el despertar, los peces, las partículas y la calidad automática.
+// Lo que comparten "Río vivo" y "Sé la gota": la cámara, el despertar, los peces, las partículas y la calidad automática.
 import { Agua, ALTO, centro, medio } from "./agua.js";
 import { sprite, luz, rayo, matita, nuevoPez, garza, azar } from "./arte.js";
 const PIXI = window.PIXI, gsap = window.gsap;
 export const calma = matchMedia("(prefers-reduced-motion: reduce)").matches || new URLSearchParams(location.search).has("calma");
 
-export async function crearEscena(nodo, filas, cols) {
+export async function crearEscena(nodo, filas, cols, { mira = 0, pie = () => 0 } = {}) {
   const app = new PIXI.Application();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   try {
@@ -17,23 +17,42 @@ export async function crearEscena(nodo, filas, cols) {
   app.canvas.setAttribute("aria-hidden", "true");
   nodo.append(app.canvas);
 
-  const mundo = new PIXI.Container(), suelo = new PIXI.Container(), bajo = new PIXI.Container(), cosas = new PIXI.Container(), aire = new PIXI.Container();
+  // Todo se mueve en el mundo del río (x, y). Cada cosa va en un marco que la pone de pie en la perspectiva:
+  // o.alto es su altura sobre el suelo; "acostado" es lo que se ve desde arriba, como los peces.
+  const capa = (alto = 0, acostado = 1) => {
+    const c = new PIXI.Container(), suma = c.addChildAt.bind(c);
+    const pon = (o, i) => { const m = new PIXI.Container(); m.o = o; m.addChild(o); suma(m, i); return o; };
+    c.addChild = (...os) => { os.forEach((o) => pon(o, c.children.length)); return os[0]; };
+    c.addChildAt = (o, i) => pon(o, i);
+    c.proyecta = () => {
+      for (let i = c.children.length - 1; i >= 0; i--) {
+        const m = c.children[i], o = m.o;
+        if (!m.children.length || o.destroyed) { m.destroy(); continue; }
+        m.visible = o.visible; if (!o.visible) continue;
+        const q = agua.ve(o.x, o.y, (o.alto ?? alto) + agua.loma(o.x, o.y)), sy = q.s * acostado;
+        m.scale.set(q.s, sy); m.position.set(q.x - o.x * q.s, q.y - o.y * sy);
+        m.alpha = Math.min(1, Math.max(0, (o.y + 30) / 170)); // lo que llega del horizonte aparece poco a poco
+        if (c.sortableChildren && m.zIndex !== o.zIndex) m.zIndex = o.zIndex;
+      }
+    };
+    return c;
+  };
+  const agua = new Agua(filas, cols, mira);
+  const mundo = new PIXI.Container(), suelo = capa(), bajo = capa(-22, 0.66), cosas = capa(), aire = capa(), frente = new PIXI.Container(), capas = [suelo, bajo, cosas, aire];
   cosas.sortableChildren = true;
-  const agua = new Agua(filas, cols);
   agua.u.uniforms.uCalma = calma ? 0.35 : 1;
-  mundo.addChild(agua.malla, suelo, bajo, cosas, aire);
+  mundo.addChild(agua.cielo, agua.malla, suelo, bajo, cosas, aire, frente);
   app.stage.addChild(mundo);
 
   const esc = {
     app, mundo, suelo, bajo, cosas, aire, agua, t: 0, despierto: false, ancho: 0, dedo: null, alRedimensionar: [],
-    aPantalla: (x, y) => ({ x: mundo.x + x * mundo.scale.x, y: y * mundo.scale.y }),
-    aMundo: (px, py) => ({ x: (px - mundo.x) / mundo.scale.x, y: py / mundo.scale.y }),
+    aPantalla: (x, y, h) => agua.ve(x, y, h), aMundo: (px, py) => agua.toca(px, py),
+    proyecta: () => capas.forEach((c) => c.proyecta()),
   };
   const medir = () => {
     const { width: w, height: h } = app.screen;
-    mundo.scale.set(h / ALTO); mundo.x = w / 2;
-    esc.ancho = (w * ALTO) / h;
-    agua.tamano(esc.ancho);
+    agua.tamano(w, h, pie(h));
+    esc.ancho = (w / agua.v.s) * 1.45; // lo que se ve a media distancia
     esc.alRedimensionar.forEach((f) => f());
   };
   app.renderer.on("resize", medir); medir();
@@ -48,7 +67,7 @@ export async function crearEscena(nodo, filas, cols) {
     const u = agua.u.uniforms;
     u.uOrigen[0] = x; u.uOrigen[1] = y;
     const k = { v: 0 };
-    gsap.to(u, { uRadio: 3800, duration: calma ? 1.2 : 4.2, ease: "power1.in" });
+    gsap.to(u, { uRadio: 3800, duration: calma ? 1.2 : 4.2, ease: "power1.in", onComplete() { u.uRadio = 99999; } });
     gsap.to(k, {
       v: 1, duration: calma ? 1 : 1.7, delay: calma ? 0 : 0.8,
       onUpdate() { gris.reset(); gris.saturate(-0.92 * (1 - k.v)); gris.brightness(0.82 + 0.18 * k.v, true); },
@@ -71,22 +90,23 @@ export async function crearEscena(nodo, filas, cols) {
     const r = azar(semilla), lista = [];
     for (let i = 0; i < n; i++) {
       const y = r() * alto, lado = r() < 0.5 ? -1 : 1, s = sprite(matita(i % 4), 0.5, 1);
-      s.position.set(centro(y) + lado * (medio(y) + 46 + Math.pow(r(), 1.6) * Math.max(160, esc.ancho / 2 - 190)), y);
+      const yc = agua.mira ? y : agua.curso(y);
+      s.position.set(centro(yc) + lado * (medio(yc) + 46 + Math.pow(r(), 1.6) * Math.max(160, esc.ancho / 2 - 190)), y);
       s.scale.set(s.scale.x * (0.8 + r() * 0.7)); s.alpha = 0.75;
       suelo.addChild(s); lista.push(s);
     }
     return lista;
   };
 
-  // ---- rayos de luz
-  esc.rayos = (x, y) => {
-    const g = new PIXI.Container(); g.position.set(x, y); g.alpha = 0; aire.addChildAt(g, 0);
+  // ---- rayos de luz, desde el sol
+  esc.rayos = () => {
+    const g = new PIXI.Container(), { width: w, height: h } = app.screen; g.position.set(w / 2 + agua.u.uniforms.uFondo * 0.30, agua.u.uniforms.uFondo * 0.5); g.scale.set(h / 1500); g.rotation = 0.12; g.alpha = 0; frente.addChild(g);
     for (let i = 0; i < 6; i++) {
       const s = sprite(rayo(), 0.5, 0); s.blendMode = "add"; s.rotation = (i - 2.5) * 0.23; s.alpha = 0.55 + (i % 2) * 0.3;
       s.scale.set(0.9 + (i % 3) * 0.25, 1.9); g.addChild(s);
       if (!calma) gsap.to(s, { rotation: s.rotation + 0.07, duration: 5 + i, yoyo: true, repeat: -1, ease: "sine.inOut" });
     }
-    gsap.to(g, { alpha: 0.5, duration: 2 });
+    gsap.to(g, { alpha: 0.22, duration: 2 });
     return g;
   };
 
@@ -99,18 +119,36 @@ export async function crearEscena(nodo, filas, cols) {
       gsap.to(g, { alpha: 1, duration: 0.8, onComplete: alPosar });
       return g;
     }
-    g.position.set(-desde, y - 620); g.scale.set(1.35); g.volando = true;
+    g.position.set(-desde, y - 700); g.alto = 330; g.scale.set(1.35); // viene desde las montañas
+    g.volando = true;
     const halo = sprite(luz()); halo.tint = 0xfff3c4; halo.alpha = 0; halo.scale.set(2.4); halo.blendMode = "add"; aire.addChildAt(halo, 0);
     gsap.timeline()
       .to(g, { x, duration: 3.1, ease: "power1.out" }, 0)
-      .to(g, { y: y - 70, duration: 3.1, ease: "power2.inOut" }, 0)
+      .to(g, { y, alto: 70, duration: 3.1, ease: "power2.inOut" }, 0)
       .to(g.scale, { x: 1, y: 1, duration: 3.1 }, 0)
-      .to(g, { y, duration: 0.45, ease: "power2.in", onComplete() { g.volando = false; g.posa(); agua.onda(x, y, 1.2); halo.position.set(x, y - 90); alPosar?.(); } })
+      .to(g, { alto: 0, duration: 0.45, ease: "power2.in", onComplete() { g.volando = false; g.posa(); agua.onda(x, y, 1.2); halo.position.set(x, y - 90); alPosar?.(); } })
       .to(halo, { alpha: 0.5, duration: 1.2 });
     return g;
   };
 
-  // ---- calidad automática: si el teléfono se esfuerza, se dibuja con menos detalle
+  const vigila = calidadAuto(app, esc, dpr);
+
+  const pasos = [];
+  esc.cada = (f) => pasos.push(f);
+  app.ticker.add((tk) => {
+    vigila(tk.elapsedMS);
+    const dt = Math.min(0.05, tk.deltaMS / 1000);
+    esc.t += dt;
+    agua.avanza(dt * (calma ? 0.5 : 1));
+    for (const f of pasos) f(dt, esc.t);
+    esc.proyecta();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) app.ticker.stop(); else app.ticker.start(); });
+  return esc;
+}
+
+// ---- calidad automática: si el teléfono se esfuerza, se dibuja con menos detalle
+export function calidadAuto(app, esc, dpr) {
   const niveles = [dpr, 1.5, 1.25, 1, 0.75].filter((r, i) => !i || r < dpr);
   let nivel = 0, suma = 0, cuadros = 0, antes = 0, fija = false;
   esc.calidad = () => ({ resolucion: app.renderer.resolution, fps: Math.round(app.ticker.FPS), nivel, fija });
@@ -126,32 +164,22 @@ export async function crearEscena(nodo, filas, cols) {
     antes = 0;
     if (media > 24 && nivel < niveles.length - 1) { antes = media; pon(nivel + 1); }
   };
-
-  const pasos = [];
-  esc.cada = (f) => pasos.push(f);
-  app.ticker.add((tk) => {
-    vigila(tk.elapsedMS);
-    const dt = Math.min(0.05, tk.deltaMS / 1000);
-    esc.t += dt;
-    agua.avanza(dt * (calma ? 0.5 : 1));
-    for (const f of pasos) f(dt, esc.t);
-  });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) app.ticker.stop(); else app.ticker.start(); });
-  return esc;
+  return vigila;
 }
 
 // Peces en cardumen: se juntan, siguen al grupo, esquivan el dedo y buscan el agua con oxígeno.
 export class Cardumen {
-  constructor(esc, n, { semilla = 9, capa = esc.bajo } = {}) {
+  constructor(esc, n, { semilla = 9, capa = esc.bajo, tam = 1.2 } = {}) {
     const r = azar(semilla);
     this.esc = esc;
     this.peces = Array.from({ length: n }, (_, i) => {
-      const s = nuevoPez(i % 4, 0.8 + r() * 0.45); s.alpha = 0; capa.addChild(s);
+      const s = nuevoPez(i % 4, (0.8 + r() * 0.45) * tam); s.alpha = 0; capa.addChild(s);
       return { s, x: (r() - 0.5) * 150, y: ALTO * (0.2 + r() * 0.6), vx: 0, vy: (r() < 0.5 ? -1 : 1) * 40, f: r() * 6, i };
     });
   }
   // bueno(y) → 0..1: qué tan bien se respira ahí. meta: punto que siguen (versión B)
-  mueve(dt, t, bueno, meta = null, off = 0) {
+  mueve(dt, t, bueno, meta = null) {
+    const curso = (y) => this.esc.agua.curso(y);
     const ps = this.peces, dedo = this.esc.dedo;
     for (const p of ps) {
       let ax = Math.sin(t * 0.7 + p.f) * 26, ay = Math.cos(t * 0.43 + p.f * 2) * 24, cxm = 0, cym = 0, n = 0;
@@ -164,7 +192,7 @@ export class Cardumen {
       if (n) { ax += (cxm / n) * 0.35; ay += (cym / n) * 0.35; }
       if (meta) { ax += (meta.x - p.x) * 5; ay += (meta.y - p.y) * 5; }
       else { const g = bueno(p.y + 110) - bueno(p.y - 110); ay += g * 190; if (p.y < 250) ay += 130; if (p.y > 1290) ay -= 130; }
-      const c = centro(p.y + off), m = medio(p.y + off) - 34, u = p.x - c;
+      const c = centro(curso(p.y)), m = medio(curso(p.y)) - 34, u = p.x - c;
       if (Math.abs(u) > m - 30) ax -= Math.sign(u) * (Math.abs(u) - m + 30) * 13;
       if (dedo && !meta) { const dx = p.x - dedo.x, dy = p.y - dedo.y, d = Math.hypot(dx, dy) + 1; if (d < 170) { const k = ((170 - d) / d) * 14; ax += dx * k; ay += dy * k; } }
       p.vx += ax * dt; p.vy += ay * dt;
@@ -172,7 +200,7 @@ export class Cardumen {
       const nv = v > max ? v + (max - v) * Math.min(1, dt * 5) : Math.max(v, 26);
       p.vx *= nv / v; p.vy *= nv / v;
       p.x += p.vx * dt; p.y += p.vy * dt;
-      const cc = centro(p.y + off), mm = medio(p.y + off) - 30;
+      const cc = centro(curso(p.y)), mm = medio(curso(p.y)) - 30;
       p.x = Math.max(cc - mm, Math.min(cc + mm, p.x)); // nunca salen del agua
       const a = p.activo === false ? 0 : Math.min(1, Math.max(0, (bueno(p.y) - 0.42) * 5)) * (p.i < (this.max ?? 99) ? 0.95 : 0);
       p.s.alpha += (a - p.s.alpha) * Math.min(1, dt * 1.6);

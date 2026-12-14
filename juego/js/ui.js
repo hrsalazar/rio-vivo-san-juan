@@ -72,7 +72,7 @@ export function adivina(dato, accion, alResponder, cierre = { texto: "Seguir jug
 export const cargaDatos = () => fetch("datos.json", { cache: "no-cache" }).then((r) => r.json());
 
 // ---- sonido: apagado hasta que la persona lo activa
-const CAPAS = { agua: [0.5, true], aves: [0, true], nota: [0.5, false], gota: [0.5, false], garza: [0.75, false], apagado: [0.35, false] };
+const CAPAS = { agua: [0.5, true], aves: [0, true], nota: [0.5, false], gota: [0.5, false], garza: [0.75, false], apagado: [0.35, false], tierra: [0.3, false] };
 let sonidos = null, activo = false;
 const TONOS = [1, 1.125, 1.25, 1.5, 1.6875, 2];
 let iTono = 0;
