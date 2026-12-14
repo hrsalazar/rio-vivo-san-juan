@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#051d5e">
+<title>Río vivo · Yo soy Río: el juego</title>
+<link rel="icon" href="../img/logo.png">
+<link rel="stylesheet" href="juego.css">
+<script defer src="libs/pixi-8.23.0.min.js"></script>
+<script defer src="libs/pixi-csp-8.23.0.min.js"></script>
+<script defer src="libs/gsap-3.15.1.min.js"></script>
+<script defer src="libs/howler-core-2.2.4.min.js"></script>
+<script type="module" src="js/a.js"></script>
+</head>
+<body class="a">
+<main>
+  <div id="escena"></div>
+  <div id="lugares"></div>
+  <div id="causas"></div>
+
+  <header class="arriba">
+    <ul id="senales" aria-label="Señales de vida del río"></ul>
+    <button id="sonido" type="button" class="redondo" aria-pressed="false" aria-label="Encender el sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </header>
+
+  <p id="voz" role="status" aria-live="polite"></p>
+
+  <footer class="abajo">
+    <div class="sobre">
+      <p class="contador" role="img" aria-label="Te quedan 12 gotas de 12"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z"/></svg><span id="gotas">12</span></p>
+      <button id="deshacer" type="button" class="chico">Deshacer</button>
+      <button id="pasar" type="button" class="principal">Pasar el río</button>
+    </div>
+    <div id="bandeja" role="group" aria-label="Lo que puedes poner"></div>
+  </footer>
+
+  <section id="portada">
+    <p id="de" class="de"></p>
+    <p id="frase" class="frase"></p>
+    <p>Así te llega el agua.</p>
+    <p id="cuantas"></p>
+    <button id="empezar" type="button">Toca el río</button>
+  </section>
+
+  <section id="ficha" role="dialog" aria-modal="true" aria-label="El río te cuenta" tabindex="-1" hidden></section>
+  <noscript><p class="sin">Este juego necesita JavaScript.</p></noscript>
+</main>
+</body>
+</html>

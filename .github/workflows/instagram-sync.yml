@@ -100,6 +100,7 @@ jobs:
           cp -r index.html css js img data _site/
           [ -d docs ] && cp -r docs _site/ || true
           [ -d equipo ] && cp -r equipo _site/ || true   # página del equipo (todo cifrado)
+          [ -d juego ] && cp -r juego _site/ && rm -rf _site/juego/pruebas || true   # el juego, en prueba
           touch _site/.nojekyll
 
       - uses: actions/setup-python@v5

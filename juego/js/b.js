@@ -1,0 +1,181 @@
+// Versión B · Sé la gota: viajas río abajo con un dedo, esquivas el aceite y despiertas la vida.
+import * as R from "./rio.js";
+import { ALTO, centro, medio } from "./agua.js";
+import * as Arte from "./arte.js";
+import { crearEscena, Cardumen, calma } from "./escena.js";
+import { apodo, FRASES } from "./enlace.js";
+import { $, nodo, dice, calla, adivina, cargaDatos, sonido, llegada, pasar } from "./ui.js";
+const gsap = window.gsap;
+
+const FILAS = 40, COLS = 9, LARGO = 14400, Y0 = ALTO * 0.34, META = 0.5;
+const recibido = llegada("b");
+const entrada = recibido || { ...R.ESPERA, sucio: 0.8, personas: 1, quien: 0, rio: (Math.random() * 0xffffff) | 0, frase: 0, tramos: [] };
+const datos = cargaDatos();
+const esc = await crearEscena($("#escena"), FILAS, COLS);
+const { agua, suelo, cosas, aire } = esc;
+const u = agua.u.uniforms;
+const base = Math.max(0.55, entrada.sucio);
+
+// ---- el recorrido: sale del código del río, así que un mismo río siempre es igual
+const r = Arte.azar(entrada.rio + 11), cosasRio = [];
+const pon = (tipo, y, v) => cosasRio.push({ tipo, y, u: v, hecho: false });
+let carril = 0;
+for (let y = 1250, i = 0; y < LARGO - 500; y += 330 - Math.min(60, i * 1.8), i++) {
+  const antes = carril;
+  while (carril === antes) carril = ((r() * 5) | 0) - 2; // nunca dos veces en el mismo carril
+  const v = carril * 0.36, tipo = i % 9 === 6 ? "humedal" : i % 3 === 2 ? "arbol" : "pez";
+  pon(tipo, y, tipo === "pez" ? v : Math.sign(v || r() - 0.5));
+  if (i > 1 && r() < 0.35 + i * 0.012) pon("aceite", y + (r() - 0.5) * 60, tipo === "pez" ? (v > 0 ? v - 0.95 : v + 0.95) * 0.85 : -Math.sign(v || 1) * 0.1);
+}
+const vivos = cosasRio.filter((c) => c.tipo === "pez" || c.tipo === "arbol"), manchas = cosasRio.filter((c) => c.tipo === "aceite");
+for (const m of manchas) m.r = 92 + r() * 34;
+const ancho = (y) => medio(y) - 36;
+const xDe = (y, v) => centro(y) + v * ancho(y);
+for (const c of cosasRio) {
+  if (c.tipo === "aceite") continue;
+  if (c.tipo === "pez") { c.s = Arte.nuevoPez((c.y | 0) % 4, 1.15); c.s.tint = 0x8c95a3; c.s.rotation = r() * 6; }
+  if (c.tipo === "arbol") { c.s = Arte.arbol(0.78, c.y | 0); c.s.dormir(); }
+  if (c.tipo === "humedal") { c.s = Arte.sprite(Arte.juncos((c.y | 0) % 3), 0.5, 0.8); c.s.scale.set(0.6); }
+  c.x = c.tipo === "pez" ? xDe(c.y, c.u) : centro(c.y) + c.u * (medio(c.y) + (c.tipo === "arbol" ? 78 : -14));
+  c.s.x = c.x; c.s.zIndex = c.y; c.s.visible = false;
+  (c.tipo === "pez" ? esc.bajo : cosas).addChild(c.s);
+}
+const matas = esc.matas(260, LARGO + ALTO, entrada.rio % 97).map((s) => ({ s, y: s.y }));
+
+// ---- la gota
+const gota = Arte.sprite(Arte.gota(), 0.5, 0.6), brillo = Arte.sprite(Arte.luz());
+brillo.tint = 0x7ffcff; brillo.alpha = 0; brillo.scale.set(1.15); brillo.blendMode = "add";
+aire.addChild(brillo, gota);
+const cardumen = new Cardumen(esc, vivos.filter((v) => v.tipo === "pez").length, { capa: esc.bajo });
+for (const p of cardumen.peces) p.activo = false;
+let off = 0, vel = 0, pos = 0, meta = 0, sucia = 0, jugando = false, acabado = false, despiertos = 0, siguiente = 0, garzaS = null, golpes = 0;
+const rastro = [], limpias = []; // por dónde pasó y qué despertó
+const est = { sucio: new Float32Array(FILAS * COLS).fill(base), aceite: new Float32Array(FILAS * COLS), oxi: new Float32Array(FILAS * COLS) };
+
+function pintaAgua(t) {
+  const visM = manchas.filter((m) => m.y > off - 200 && m.y < off + ALTO + 200), visL = limpias.filter((l) => l.y > off - 500 && l.y < off + ALTO + 500);
+  for (let i = 0; i < FILAS; i++) {
+    const y = off + ((i + 0.5) / FILAS) * ALTO, m = medio(y), pasado = rastro[Math.floor(y / 60)];
+    for (let k = 0; k < COLS; k++) {
+      const v = ((k + 0.5) / COLS) * 2 - 1, x = v * m;
+      let limpio = 0, aceite = 0;
+      if (pasado !== undefined && y < off + Y0) limpio = 0.75 * Math.exp(-(((v - pasado) / 0.42) ** 2));
+      for (const l of visL) { const rr = Math.min(1, (t - l.t) * 1.4) * l.r, d2 = (y - l.y) ** 2 + (x - l.x) ** 2; limpio = Math.max(limpio, Math.exp(-d2 / (rr * rr + 1))); }
+      for (const a of visM) { const d = Math.hypot((y - a.y) * 0.8, x - a.u * m); aceite = Math.max(aceite, Math.min(1, Math.max(0, (a.r * 1.25 - d) / (a.r * 0.6)))); }
+      const j = i * COLS + k;
+      est.sucio[j] = base * (1 - limpio); est.aceite[j] = aceite; est.oxi[j] = limpio;
+    }
+  }
+  agua.estado(est);
+}
+
+function despierta(c, t) {
+  c.hecho = true; despiertos++;
+  const y = c.y - off;
+  limpias.push({ y: c.y, x: c.x - centro(c.y), r: c.tipo === "arbol" ? 330 : 250, t });
+  agua.onda(c.x, y, 1); sonido.nota();
+  esc.chispas(Arte.luz(), c.x, y, { n: 12, color: 0x9ffff0, radio: 120, tam: 0.18 });
+  if (c.tipo === "arbol") { c.s.despertar(calma); if (!calma) esc.chispas(Arte.hoja(), c.x, y - 100, { n: 12, radio: 110, dur: 1.2 }); }
+  else {
+    const p = cardumen.peces[siguiente++];
+    Object.assign(p, { x: c.x, y, activo: true, vx: 0, vy: 200 }); p.s.alpha = 0.95; p.s.rotation = c.s.rotation; c.s.visible = false;
+  }
+  $("#cuenta").textContent = despiertos;
+}
+function mancha(t) {
+  sucia = 1; golpes++;
+  sonido.toca("apagado"); agua.onda(gota.x, Y0, 0.6);
+  const suel = cardumen.peces.filter((p) => p.activo).slice(-2); // algunos peces se apartan; nada se pierde para siempre
+  for (const p of suel) { p.vx += (Math.random() - 0.5) * 900; p.vy -= 500; }
+  if (golpes === 1) dice("El aceite se me pega y apago mi luz. Las plantas me limpian.", 4.5);
+  else if (golpes === 3) dice("Esquiva las manchas oscuras. Yo te sigo.", 3.5);
+}
+
+esc.cada((dt, t) => {
+  if (jugando && !acabado) {
+    const av = off / LARGO, objetivo = 300 + av * 130;
+    vel += (objetivo * (sucia > 0.5 ? 0.82 : 1) - vel) * Math.min(1, dt * 1.6);
+    const teclas = (tecla.ArrowRight ? 1 : 0) - (tecla.ArrowLeft ? 1 : 0);
+    if (teclas) meta = Math.max(-1, Math.min(1, meta + teclas * dt * 2.4));
+  } else vel += (0 - vel) * Math.min(1, dt * 1.8);
+  const dy = vel * dt; off += dy; agua.bajarOndas(dy); u.uOff = off;
+
+  // la gota sigue el dedo
+  const yG = off + Y0, antes = pos;
+  pos += (meta - pos) * Math.min(1, dt * 7.5);
+  const lado = (pos - antes) / Math.max(dt, 0.001);
+  gota.position.set(xDe(yG, pos), Y0 + Math.sin(t * 5) * 5);
+  gota.rotation += (-lado * 0.16 - gota.rotation) * Math.min(1, dt * 10);
+  gota.scale.set(0.5 * (1 + Math.sin(t * 6) * 0.03), 0.5 * (1 - Math.sin(t * 6) * 0.03));
+  if (sucia > 0) sucia = Math.max(0, sucia - dt / 3.2);
+  gota.tint = sucia > 0.02 ? 0x7c7468 : 0xffffff;
+  brillo.position.copyFrom(gota.position); brillo.alpha += ((esc.despierto ? (sucia > 0.02 ? 0.05 : 0.55 + Math.sin(t * 3) * 0.08) : 0.2) - brillo.alpha) * Math.min(1, dt * 5);
+  if (jugando) rastro[Math.floor(yG / 60)] = sucia > 0.02 ? 9 : pos;
+
+  // lo que va encontrando
+  for (const c of cosasRio) {
+    const y = c.y - off, dentro = y > -260 && y < ALTO + 300;
+    if (c.s) { const v = dentro && !(c.tipo === "pez" && c.hecho); if (c.s.visible !== v) c.s.visible = v; if (v) { c.s.y = y + (c.tipo === "pez" ? 0 : 24); if (c.tipo === "arbol" && c.hecho) c.s.mece(t, calma ? 0.2 : 1); } }
+    if (!jugando || acabado || c.hecho || Math.abs(y - Y0) > 130) continue;
+    const dx = Math.abs(gota.x - (c.tipo === "aceite" ? xDe(c.y, c.u) : c.x)), d = Math.hypot(dx, y - Y0);
+    if (c.tipo === "aceite") { if (d < c.r * 0.72) { c.hecho = true; if (sucia <= 0.02) mancha(t); else sucia = 1; } }
+    else if (c.tipo === "humedal") {
+      if (dx < 170) { c.hecho = true; limpias.push({ y: c.y, x: c.x - centro(c.y), r: 420, t }); sonido.toca("gota", 1.3); agua.onda(c.x, y, 1.2); esc.chispas(Arte.luz(), gota.x, Y0, { n: 14, color: 0xc9ffe9, radio: 100, tam: 0.16 }); if (sucia > 0) { sucia = 0; dice("¡Qué alivio! Las raíces me limpiaron.", 3); } }
+    } else if (sucia <= 0.02 && (c.tipo === "pez" ? d < 92 : dx < 235)) despierta(c, t);
+  }
+  for (const m of matas) { const y = m.y - off, v = y > -20 && y < ALTO + 60; if (m.s.visible !== v) m.s.visible = v; if (v) m.s.y = y; }
+  cardumen.mueve(dt, t, () => 1, { x: gota.x, y: Y0 - 120 }, off);
+  const frac = despiertos / vivos.length;
+  u.uVida += (Math.min(1, 0.08 + frac * 1.15) - u.uVida) * Math.min(1, dt * 1.2); sonido.vida(0.2 + frac);
+  if (jugando) $("#avance").style.transform = `scaleX(${Math.min(1, off / LARGO).toFixed(3)})`;
+  pintaAgua(t);
+  if (garzaS?.volando) garzaS.aletea(t);
+  if (jugando && !acabado && off >= LARGO) llega();
+});
+
+function llega() {
+  acabado = true; calla();
+  const frac = despiertos / vivos.length, logro = frac >= META;
+  gsap.delayedCall(1.2, () => {
+    if (!logro) { dice("Llegamos. Algunas partes siguen dormidas, y el río continúa.", 5); return gsap.delayedCall(3.5, () => final(frac, false)); }
+    limpias.push({ y: off + 900, x: 0, r: 900, t: esc.t });
+    esc.rayos(centro(off + 500) - 130, -60); sonido.toca("garza");
+    const y = 0.62 * ALTO; garzaS = esc.llegaGarza(centro(off + y) - medio(off + y) + 36, y, () => { dice("Ya desperté. Gracias.", 5); gsap.delayedCall(3.2, () => final(frac, true)); });
+  });
+}
+async function final(frac, garza) {
+  const d = (await datos).aceite, sigue = () => {
+    const valores = R.recibir({ sucio: base * (1 - frac * 0.85), aceite: entrada.aceite * (1 - frac * 0.5), oxi: 0.2 + frac * 0.75, caudal: 0.95 });
+    let foto = null;
+    try { const { width, height } = esc.app.screen, w = Math.min(width, height * 0.62); foto = esc.app.renderer.extract.canvas({ target: esc.app.stage, frame: new window.PIXI.Rectangle((width - w) / 2, height * 0.12, w, height * 0.74), resolution: 1 }); } catch { /* sin foto */ }
+    pasar({ juego: "b", valores, personas: entrada.personas, rio: entrada.rio, tramos: [], foto, resumen: [nodo("p", { textContent: `Despertaste ${despiertos} de ${vivos.length} seres del río.${garza ? " Volvió la garza." : ""}` })], repetir: () => location.reload() });
+  };
+  adivina(d, null, null, { texto: "Pasar el río", haz: sigue });
+}
+
+// ---- controles
+const lienzo = $("#escena"), tecla = {};
+const sigueDedo = (e) => { const b = lienzo.getBoundingClientRect(), p = esc.aMundo(e.clientX - b.left, e.clientY - b.top), y = off + Y0; meta = Math.max(-1, Math.min(1, (p.x - centro(y)) / ancho(y))); return p; };
+lienzo.addEventListener("pointerdown", (e) => { lienzo.setPointerCapture?.(e.pointerId); const p = sigueDedo(e); agua.onda(p.x, p.y, 0.8); if (!esc.despierto) empieza(p); });
+lienzo.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "mouse") sigueDedo(e); });
+addEventListener("keydown", (e) => { tecla[e.key] = true; });
+addEventListener("keyup", (e) => { tecla[e.key] = false; });
+$("#empezar").onclick = () => { agua.onda(gota.x, Y0, 1.3); empieza({ x: gota.x, y: Y0 }); };
+function empieza(p) {
+  if (esc.despierto) return;
+  esc.despertar(p.x, p.y); sonido.nota();
+  $("#portada").classList.add("fuera"); setTimeout(() => $("#portada").remove(), 900);
+  esc.chispas(Arte.luz(), p.x, p.y, { n: 18, color: 0x9ffff0, radio: 240, tam: 0.22, dur: 1.6 });
+  setTimeout(() => {
+    document.body.classList.add("jugando"); jugando = true;
+    dice("Ahora eres agua. Mueve el dedo y despierta a quienes duermen.", 5);
+  }, calma ? 400 : 1900);
+}
+
+// ---- portada
+$("#de").textContent = recibido ? `${apodo(entrada.quien)} te manda el río.` : "Garza Valiente te manda el río.";
+$("#frase").textContent = `«${FRASES[entrada.frase]}»`;
+if (entrada.personas > 1) $("#cuantas").textContent = `Ya pasó por ${entrada.personas} personas.`;
+sonido.inicia(); document.body.classList.add("lista"); document.body.classList.toggle("calma", calma);
+window.addEventListener("hashchange", () => location.reload());
+if (["localhost", "127.0.0.1"].includes(location.hostname)) window.juego = { esc, cosasRio, mueve: (v) => { meta = v; }, salta: (y) => { off = y; }, ver: () => ({ off, vel, pos, sucia, golpes, despiertos, total: vivos.length, acabado, calidad: esc.calidad() }) };

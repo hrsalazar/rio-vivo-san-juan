@@ -1,0 +1,4 @@
+Bibliotecas con versión fija, copiadas de npm el 14 dic 2026 con su huella verificada.
+pixi.js 8.23.0 (MIT) y su módulo "unsafe-eval", que permite usarla con una política de seguridad estricta.
+gsap 3.15.1: licencia estándar gratuita, https://gsap.com/standard-license (no quitar sus avisos).
+howler 2.2.4, solo el núcleo (MIT).

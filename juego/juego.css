@@ -1,0 +1,126 @@
+@font-face { font-family: "Baloo 2"; src: url(fuentes/Baloo2.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url(fuentes/Nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
+:root { --azul: #0b3cb4; --noche: #051d5e; --turq: #00e2c0; --coral: #ff4f62; --sol: #ffd23f; --cielo: #eef5ff; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #47525f; color: var(--noche); font: 700 17px/1.4 Nunito, system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
+h1, h2 { font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800; line-height: 1.12; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+:focus-visible { outline: 4px solid var(--sol); outline-offset: 3px; }
+main { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
+#escena { position: absolute; inset: 0; touch-action: none; }
+#escena canvas { display: block; }
+#lugares, #causas { position: absolute; inset: 0; pointer-events: none; }
+
+/* portada: el río dormido se ve detrás */
+#portada { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 14px rgba(5, 20, 50, .75); transition: opacity .8s; font-size: 1.15rem; }
+#portada.fuera { opacity: 0; }
+.b #portada { justify-content: flex-end; padding-bottom: 13vh; }
+.de { font: 800 clamp(2rem, 8.4vw, 3.3rem)/1.05 "Baloo 2", Nunito, sans-serif; max-width: 13ch; text-wrap: balance; }
+.frase { font-size: 1.25rem; font-weight: 800; max-width: 24ch; }
+#cuantas:empty { display: none; }
+#empezar { pointer-events: auto; margin-top: 18px; padding: 15px 30px; border-radius: 99px; background: var(--turq); color: var(--noche); font: 800 1.3rem/1 "Baloo 2", Nunito, sans-serif; box-shadow: 0 6px 24px rgba(0, 40, 80, .45); animation: late 2.2s ease-in-out infinite; }
+body:not(.lista) #empezar { visibility: hidden; }
+@keyframes late { 50% { transform: scale(1.06); } }
+
+/* arriba: las cuatro señales */
+.arriba { position: absolute; inset: max(10px, env(safe-area-inset-top)) 10px auto; display: flex; gap: 8px; align-items: center; justify-content: center; pointer-events: none; }
+#senales { list-style: none; margin: 0; padding: 8px 12px; display: flex; gap: 10px; flex: 1; max-width: 460px; background: rgba(5, 29, 94, .84); border-radius: 18px; color: #fff; opacity: 0; transition: opacity .6s; }
+.jugando #senales, .b.jugando #senales { opacity: 1; }
+#senales li { flex: 1; min-width: 0; font-size: .86rem; line-height: 1.25; }
+#senales b { display: block; height: 8px; margin-top: 3px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+#senales i { display: block; height: 100%; border-radius: 9px; background: #c9ced6; transform-origin: left; transform: scaleX(0); transition: background .5s; }
+#senales [data-nivel="a medias"] i { background: var(--sol); }
+#senales [data-nivel="bien"] i { background: var(--turq); }
+#senales span { white-space: nowrap; }
+#senales [data-nivel="bien"] span::after { content: "✓"; color: var(--turq); margin-left: 3px; }
+.redondo { width: 48px; height: 48px; border-radius: 50%; background: rgba(5, 29, 94, .84); display: grid; place-items: center; pointer-events: auto; flex: none; }
+.redondo svg { width: 25px; fill: #fff; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ondas { fill: none; opacity: .25; }
+[aria-pressed="true"] .ondas { opacity: 1; stroke: var(--turq); }
+
+/* la voz del río */
+#voz { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 66px); transform: translate(-50%, -14px); width: max-content; max-width: min(88vw, 400px); padding: 10px 18px; border-radius: 22px 22px 22px 6px; background: #fff; color: var(--noche); font-weight: 800; text-align: center; text-wrap: balance; opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; box-shadow: 0 6px 22px rgba(5, 29, 94, .3); }
+#voz.ve { opacity: 1; transform: translate(-50%, 0); }
+
+/* abajo: las piezas */
+.abajo { position: absolute; inset: auto 0 0; padding: 0 8px max(8px, env(safe-area-inset-bottom)); display: grid; gap: 8px; justify-items: center; pointer-events: none; opacity: 0; transform: translateY(30px); transition: opacity .6s, transform .6s; }
+.jugando .abajo { opacity: 1; transform: none; }
+.jugando .abajo button { pointer-events: auto; }
+.sobre { display: flex; gap: 8px; align-items: center; width: 100%; max-width: 500px; }
+.contador { display: flex; align-items: center; gap: 5px; padding: 6px 14px 6px 10px; min-height: 46px; border-radius: 99px; background: rgba(5, 29, 94, .88); color: #fff; font: 800 1.35rem/1 "Baloo 2", Nunito, sans-serif; }
+.contador svg { width: 23px; fill: #00c3f5; }
+.principal, .suave, .chico { min-height: 46px; padding: 10px 20px; border-radius: 99px; font-weight: 800; }
+.principal { background: var(--turq); color: var(--noche); font: 800 1.15rem/1.1 "Baloo 2", Nunito, sans-serif; }
+.sobre .principal { margin-left: auto; box-shadow: 0 4px 14px rgba(5, 29, 94, .35); }
+.chico { background: rgba(255, 255, 255, .94); padding: 8px 15px; }
+button:disabled { opacity: .45; cursor: default; }
+.listo { animation: late 1.5s ease-in-out infinite; background: var(--sol); }
+#bandeja { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; width: 100%; max-width: 500px; padding: 6px; border-radius: 22px; background: rgba(255, 255, 255, .95); box-shadow: 0 6px 24px rgba(5, 29, 94, .35); }
+.pieza { position: relative; display: grid; justify-items: center; align-content: end; gap: 2px; min-width: 0; min-height: 78px; padding: 5px 1px 5px; border-radius: 16px; background: transparent; font-size: .72rem; letter-spacing: -.01em; line-height: 1.08; }
+.pieza img { height: 44px; max-width: 94%; object-fit: contain; pointer-events: none; }
+.pieza span { min-height: 2.16em; display: grid; place-items: center; }
+.pieza i { position: absolute; top: 2px; right: 2px; min-width: 21px; height: 21px; padding: 0 4px; border-radius: 99px; background: var(--azul); color: #fff; font: 800 .84rem/21px Nunito, sans-serif; }
+.pieza[aria-pressed="true"] { background: #c9fbf2; box-shadow: inset 0 0 0 3px #00a78e; }
+@media (hover: hover) { .pieza:not(:disabled):hover { background: #e3f9f5; } }
+.lugar { position: absolute; width: 58px; height: 34px; margin: -17px 0 0 -29px; border-radius: 50%; background: rgba(255, 255, 255, .3); border: 3px dashed #fff; pointer-events: auto; box-shadow: 0 0 12px rgba(5, 29, 94, .35); animation: late 1.7s ease-in-out infinite; }
+.causa { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--sol); color: var(--noche); font: 800 1.6rem/46px "Baloo 2", Nunito, sans-serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .5s; box-shadow: 0 0 0 5px rgba(255, 210, 63, .35), 0 4px 12px rgba(5, 29, 94, .4); animation: late 1.6s ease-in-out infinite; padding: 0; }
+.jugando .causa { opacity: 1; visibility: visible; }
+.causa.vista, .causa.resuelta { animation: none; width: 34px; height: 34px; margin: -17px 0 0 -17px; line-height: 34px; font-size: 1.15rem; background: #fff; }
+
+/* versión B: avance del viaje */
+.b #viaje { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 48px; border-radius: 18px; background: rgba(5, 29, 94, .84); color: #fff; opacity: 0; transition: opacity .6s; }
+.jugando #viaje { opacity: 1; }
+#viaje p { font: 800 1.1rem/1 "Baloo 2", Nunito, sans-serif; white-space: nowrap; }
+#viaje div { flex: 1; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+#avance { display: block; height: 100%; border-radius: 9px; background: var(--turq); transform-origin: left; transform: scaleX(0); }
+
+/* elegir versión (solo para la prueba) */
+.elige { height: auto; min-height: 100%; overflow: auto; background: var(--cielo); padding: 32px 20px; }
+.elige main { position: static; max-width: 640px; margin: 0 auto; display: grid; gap: 18px; user-select: auto; -webkit-user-select: auto; }
+.elige h1 { font-size: 2.2rem; }
+.elige a { display: grid; gap: 4px; padding: 22px; border-radius: 24px; background: var(--azul); color: #fff; text-decoration: none; font-weight: 600; }
+.elige a b { font: 800 1.6rem/1.1 "Baloo 2", Nunito, sans-serif; }
+.elige .segunda { background: #00695c; }
+
+/* fichas */
+#ficha { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 500px); margin-left: calc(min(100% - 20px, 500px) / -2); max-height: calc(100% - 24px); overflow: auto; padding: 22px 20px; border-radius: 26px; background: #fff; box-shadow: 0 12px 50px rgba(5, 20, 60, .5); display: grid; gap: 14px; outline: 0; }
+#ficha h2 { font-size: 1.5rem; outline: 0; }
+.opciones { display: grid; gap: 8px; }
+.opciones button { min-height: 50px; padding: 10px 16px; border-radius: 16px; background: var(--cielo); text-align: left; font-weight: 800; font-size: 1.08rem; opacity: 1; }
+.opciones .si { background: #b9f7ea; box-shadow: inset 0 0 0 3px #00a78e; }
+.opciones .si::after { content: " ✓"; }
+.opciones .no { background: #f1f2f5; color: #5b6475; }
+.respuesta { display: grid; gap: 10px; }
+.fuente { font-size: .88rem; color: #46536f; font-weight: 600; }
+.ayuda { padding: 12px 14px; border-radius: 16px; background: var(--cielo); }
+.suave { background: var(--cielo); }
+.boton { display: inline-grid; place-items: center; color: inherit; text-decoration: none; text-align: center; }
+.pase { display: flex; gap: 16px; align-items: center; }
+.pase > div { display: grid; gap: 8px; }
+.foto { width: 132px !important; height: auto !important; border-radius: 16px; flex: none; box-shadow: 0 4px 16px rgba(5, 29, 94, .3); }
+.personas b { font-size: 1.25em; color: var(--azul); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+legend { padding: 0 0 6px; font-weight: 800; }
+fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border-radius: 14px; background: var(--cielo); cursor: pointer; }
+fieldset label:has(:checked) { background: #c9fbf2; box-shadow: inset 0 0 0 2px #00a78e; }
+input[type=radio] { width: 20px; height: 20px; accent-color: #008f79; flex: none; }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.fila > * { flex: 1 1 130px; padding: 10px 12px; }
+.aviso:empty { display: none; }
+.aviso input { width: 100%; margin-top: 6px; padding: 8px; font: inherit; border: 2px solid var(--azul); border-radius: 10px; }
+.sin { position: absolute; inset: 40% 20px auto; color: #fff; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01s !important; }
+}
+.calma *, .calma { animation: none !important; transition-duration: .01s !important; }
+.sobre .principal { white-space: nowrap; }
+@media (max-width: 359px) {
+  #senales { gap: 7px; padding: 8px 9px; }
+  #senales li { font-size: .76rem; }
+  .sobre button { padding: 8px 13px; font-size: 1rem; }
+  .pieza { font-size: .66rem; }
+}
+@media (max-height: 560px) { .pieza { min-height: 60px; } .pieza img { height: 28px; } .sobre { max-width: 420px; } }
