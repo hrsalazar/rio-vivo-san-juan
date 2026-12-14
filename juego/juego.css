@@ -16,11 +16,13 @@ main { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; 
 /* portada: el río dormido se ve detrás */
 #portada { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #fff; pointer-events: none; text-shadow: 0 2px 14px rgba(5, 20, 50, .75); transition: opacity .8s; font-size: 1.15rem; }
 #portada.fuera { opacity: 0; }
-.b #portada { justify-content: flex-end; padding-bottom: 13vh; }
+#portada { justify-content: flex-start; padding-top: 22vh; }
 .de { font: 800 clamp(2rem, 8.4vw, 3.3rem)/1.05 "Baloo 2", Nunito, sans-serif; max-width: 13ch; text-wrap: balance; }
+.meta { font-size: 1.22rem; font-weight: 800; max-width: 25ch; text-wrap: balance; }
+.frase:empty { display: none; }
 .frase { font-size: 1.25rem; font-weight: 800; max-width: 24ch; }
 #cuantas:empty { display: none; }
-#empezar { pointer-events: auto; margin-top: 18px; padding: 15px 30px; border-radius: 99px; background: var(--turq); color: var(--noche); font: 800 1.3rem/1 "Baloo 2", Nunito, sans-serif; box-shadow: 0 6px 24px rgba(0, 40, 80, .45); animation: late 2.2s ease-in-out infinite; }
+#empezar { pointer-events: auto; margin-top: 18px; padding: 17px 46px; border-radius: 99px; background: var(--turq); color: var(--noche); font: 800 1.5rem/1 "Baloo 2", Nunito, sans-serif; box-shadow: 0 6px 24px rgba(0, 40, 80, .45); animation: late 2.2s ease-in-out infinite; }
 body:not(.lista) #empezar { visibility: hidden; }
 @keyframes late { 50% { transform: scale(1.06); } }
 
@@ -62,6 +64,8 @@ button:disabled { opacity: .45; cursor: default; }
 .pieza img { height: 44px; max-width: 94%; object-fit: contain; pointer-events: none; }
 .pieza span { min-height: 2.16em; display: grid; place-items: center; }
 .pieza i { position: absolute; top: 2px; right: 2px; min-width: 21px; height: 21px; padding: 0 4px; border-radius: 99px; background: var(--azul); color: #fff; font: 800 .84rem/21px Nunito, sans-serif; }
+.pieza i { display: flex; align-items: center; gap: 2px; }
+.pieza i svg { width: 11px; fill: #6fe9ff; }
 .pieza[aria-pressed="true"] { background: #c9fbf2; box-shadow: inset 0 0 0 3px #00a78e; }
 @media (hover: hover) { .pieza:not(:disabled):hover { background: #e3f9f5; } }
 .lugar { position: absolute; width: 58px; height: 34px; margin: -17px 0 0 -29px; border-radius: 50%; background: rgba(255, 255, 255, .3); border: 3px dashed #fff; pointer-events: auto; box-shadow: 0 0 12px rgba(5, 29, 94, .35); animation: late 1.7s ease-in-out infinite; }
@@ -92,10 +96,10 @@ button:disabled { opacity: .45; cursor: default; }
 #nombres .usada { background: #6b6a1f; color: #fff; }
 #nombres .globo { max-width: 150px; padding: 7px 13px; border-radius: 16px 16px 4px 16px; font-size: .98rem; opacity: 0; transition: opacity .4s; }
 #nombres .globo.ve { opacity: 1; }
-.c #voz { top: calc(max(10px, env(safe-area-inset-top)) + 88px); }
+.c #voz, .guia #voz { top: calc(max(10px, env(safe-area-inset-top)) + 88px); }
 .resultado { display: flex; gap: 22px; align-items: flex-end; justify-content: center; }
 .resultado img { height: 168px; }
-.c #portada { justify-content: flex-start; padding-top: 24vh; background: linear-gradient(rgba(5, 29, 94, .12), rgba(5, 29, 94, .5) 40%, rgba(5, 29, 94, .3)); }
+#portada { background: linear-gradient(rgba(5, 29, 94, .12), rgba(5, 29, 94, .5) 40%, rgba(5, 29, 94, .3)); }
 .c .contador { font-size: 1.05rem; padding: 6px 16px; }
 .c #deshacer { margin-left: auto; }
 .causa.botella { width: 58px; height: 58px; margin: -29px 0 0 -29px; padding: 5px; }
@@ -118,6 +122,18 @@ button:disabled { opacity: .45; cursor: default; }
 .elige a b { font: 800 1.6rem/1.1 "Baloo 2", Nunito, sans-serif; }
 .elige .segunda { background: #00695c; }
 .elige .tercera { background: #8a3b1c; }
+
+/* la guía del principio: una cosa a la vez, y una mano que enseña el gesto */
+.a #tarea, .b #tarea { display: none; }
+.guia #tarea { display: block; }
+.guia #senales, .guia #viaje { display: none; }
+.guia .sobre, .guia .causa:not(.aqui), .guia[data-paso="1"] .abajo { visibility: hidden; }
+.guia .causa.aqui:not(.vista) { width: 58px; height: 58px; margin: -29px 0 0 -29px; line-height: 58px; font-size: 2rem; }
+.guia .pieza:disabled { opacity: .28; }
+#mano { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#mano svg { position: absolute; left: -26px; top: -4px; width: 64px; overflow: visible; transform-origin: 26px 4px; filter: drop-shadow(0 5px 7px rgba(5, 20, 50, .45)); }
+#mano path { fill: #fff; stroke: var(--noche); stroke-width: 4.5; stroke-linejoin: round; }
+#mano i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; border: 5px solid var(--sol); z-index: -1; }
 
 /* fichas */
 #ficha { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 500px); margin-left: calc(min(100% - 20px, 500px) / -2); max-height: calc(100% - 24px); overflow: auto; padding: 22px 20px; border-radius: 26px; background: #fff; box-shadow: 0 12px 50px rgba(5, 20, 60, .5); display: grid; gap: 14px; outline: 0; }

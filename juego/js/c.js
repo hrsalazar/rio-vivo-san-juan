@@ -3,8 +3,7 @@ import { Partida, NIVELES, DT, SALIDA, VECINO } from "./cauce.js";
 import { Valle } from "./valle.js";
 import * as Arte from "./arte.js";
 import { calidadAuto, calma } from "./escena.js";
-import { apodo, FRASES } from "./enlace.js";
-import { $, nodo, dice, calla, ficha, cierraFicha, adivina, cargaDatos, sonido, llegada, pasar, abierta } from "./ui.js";
+import { $, nodo, dice, calla, ficha, cierraFicha, adivina, cargaDatos, sonido, llegada, pasar, abierta, portada, mano, sabeJugar } from "./ui.js";
 const PIXI = window.PIXI, gsap = window.gsap;
 
 const recibido = llegada("c");
@@ -32,7 +31,7 @@ let p, n = 0, jugando = false, terminado = false, empezado = false, agua = { suc
 let arbol, lluvia = null, matas = [], peces = [], botella = null, guia = null, flecha = null, vida = 0, gente = null, globo = null, letreros = [], tarea = -1, celebra = 0, quieto = 0, previo = 0;
 
 function monta(i) {
-  n = i; p = new Partida(i, i === 0 || NIVELES[i].llega ? agua : { sucio: 0, aceite: 0 }, (entrada.rio % 9973) + i);
+  mano.quita(); n = i; p = new Partida(i, i === 0 || NIVELES[i].llega ? agua : { sucio: 0, aceite: 0 }, (entrada.rio % 9973) + i);
   const N = p.nivel, t = p.tierra;
   terminado = false; calla(); vida = 0.2; guia = flecha = null; tarea = -1; celebra = 0; arbol = null;
   cosas.removeChildren().forEach((c) => c.destroy({ children: true })); aire.removeChildren().forEach((c) => { gsap.killTweensOf(c); c.destroy({ children: true }); });
@@ -94,7 +93,7 @@ function comienza() { jugando = true; document.body.classList.add("jugando"); qu
 function pideTarea() {
   const N = p.nivel, i = N.pasos.findIndex((q) => p.avance(q.k) < 1);
   if (i === tarea) return;
-  const antes = tarea; tarea = i; quitaGuia(); flecha?.destroy(); flecha = null;
+  const antes = tarea; tarea = i; quitaGuia(); mano.quita(); flecha?.destroy(); flecha = null;
   if (antes >= 0) { // celebra lo logrado y luego pide lo que sigue
     $("#haz").textContent = "¡Listo!"; $("#tarea").classList.add("bien"); sonido.nota(); celebra = esc.t + 1.2;
   } else muestraTarea();
@@ -103,9 +102,12 @@ function muestraTarea() {
   celebra = 0; $("#tarea").classList.remove("bien"); if (tarea < 0) return;
   const q = p.nivel.pasos[tarea]; $("#haz").textContent = q.texto; quieto = esc.t - (tarea ? 3 : 9);
   for (const e of letreros) e.classList.toggle("aqui", e.k === q.k);
-  flecha = new PIXI.Graphics().poly([-13, -50, 13, -50, 13, -24, 30, -24, 0, 8, -30, -24, -13, -24]).fill({ color: 0xffd23f }).stroke({ width: 5, color: 0x051d5e, join: "round" });
+  flecha = Arte.flecha();
   flecha.w = { x: q.en[0], y: q.en[1], h: 60, k: 1.5 }; aire.addChild(flecha); coloca(flecha);
+  if (q.k === "aceite") mano.toca(() => valle.ve(botella.mx, botella.my, botella.mh));
+  else if (n === 0 && tarea === 0 && !sabeJugar("c")) { trazo = 0; mano.sigue(() => q.ruta.map(([x, y]) => valle.ve(x, y)), 2.6); }
 }
+let trazo = 0;
 function ponGuia() {
   const r = p.nivel.pasos[tarea]?.ruta; if (!r || guia) return;
   guia = new PIXI.Container(); guia.eventMode = "none"; aire.addChildAt(guia, 0);
@@ -122,7 +124,9 @@ function cava(a, b) {
   if (!jugando) return;
   const q = p.excava(a.x, a.y, b.x, b.y);
   if (q > 0.4) {
-    quitaGuia(); quieto = esc.t;
+    trazo += Math.hypot(b.x - a.x, b.y - a.y);
+    if (!mano.el || trazo > 110) { if (mano.el && tarea === 0) sabeJugar("c", true); if (p.nivel.pasos[tarea]?.k !== "aceite") mano.quita(); quitaGuia(); } // un toque suelto no basta: la mano sigue enseñando
+    quieto = esc.t;
     if (esc.t - ultTierra > 0.09) { ultTierra = esc.t; sonido.toca("tierra", 0.85 + Math.random() * 0.4); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(6); }
     for (let i = 0; i < Math.min(5, 1 + q * 0.4); i++) terron(b.x, b.y);
   }
@@ -245,9 +249,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) app.t
 function empieza() { if (empezado) return; empezado = true; sonido.nota(); $("#portada").classList.add("fuera"); lienzo.focus({ preventScroll: true }); setTimeout(() => $("#portada").remove(), 900); comienza(); }
 $("#empezar").onclick = empieza;
 $("#deshacer").onclick = () => { if (!jugando || abierta()) return; monta(n); comienza(); };
-$("#de").textContent = recibido ? `${apodo(entrada.quien)} te manda el río.` : "Ábrele paso al río";
-$("#frase").textContent = recibido ? `«${FRASES[entrada.frase]}»` : "Traza con tu dedo el camino del agua, desde las montañas hasta quien vive río abajo.";
-if (entrada.personas > 1) $("#cuantas").textContent = `Ya pasó por ${entrada.personas} personas. Así te llega el agua.`;
+portada(recibido);
 monta(0); medir(); app.renderer.on("resize", medir); window.addEventListener("resize", () => requestAnimationFrame(medir));
 sonido.inicia(); document.body.classList.add("lista"); document.body.classList.toggle("calma", calma);
 window.addEventListener("hashchange", () => location.reload());

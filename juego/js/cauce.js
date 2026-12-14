@@ -14,7 +14,7 @@ export const NIVELES = [
     huecos: [[390, 640, 200, 120]], piedras: [[190, 690, 255, 705, 40], [390, 1060, 480, 1045, 38]],
     arbol: { x: 390, y: 640, w: 200, h: 120, meta: 120 }, arbolEn: [642, 730, 0.85], salida: { meta: 190 },
     pasos: [
-      { k: "arbol", texto: "Traza un camino hasta el ahuehuete", en: [490, 690], ruta: [[340, 335], [400, 490], [480, 670]] },
+      { k: "arbol", texto: "Arrastra desde el río hasta el ahuehuete", en: [490, 690], ruta: [[340, 335], [400, 490], [480, 670]] },
       { k: "salida", texto: "Ahora llévale agua a quien vive río abajo", en: [270, 1420], ruta: [[520, 735], [600, 900], [590, 1070], [450, 1230], [320, 1400]] },
     ],
   },

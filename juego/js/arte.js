@@ -327,3 +327,5 @@ export function icono(tipo) {
     COPAS.forEach(([a, b, k], i) => x.drawImage(cs[(i + 1) % 3], 110 + a - 65 * k, 253 + b - 47 * k, 130 * k, 112 * k));
   }).toDataURL();
 }
+// la flecha amarilla que dice "aquí"
+export const flecha = () => new PIXI.Graphics().poly([-13, -50, 13, -50, 13, -24, 30, -24, 0, 8, -30, -24, -13, -24]).fill({ color: 0xffd23f }).stroke({ width: 5, color: 0x051d5e, join: "round" });

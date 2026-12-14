@@ -3,15 +3,15 @@ import * as R from "./rio.js";
 import { ALTO, centro, medio } from "./agua.js";
 import * as Arte from "./arte.js";
 import { crearEscena, Cardumen, calma } from "./escena.js";
-import { apodo, FRASES, MAX_TRAMOS } from "./enlace.js";
-import { $, nodo, dice, calla, ficha, adivina, cierraFicha, abierta, cargaDatos, sonido, llegada, pasar } from "./ui.js";
+import { MAX_TRAMOS } from "./enlace.js";
+import { $, nodo, dice, calla, ficha, adivina, cierraFicha, abierta, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar } from "./ui.js";
 const gsap = window.gsap;
 
 const NOMBRES = { arbol: "Ahue\u00adhuete", piedra: "Piedras", humedal: "Humedal", planta: "Tratar agua", botella: "Botella", huerto: "Tu huerto" };
 const recibido = llegada("a");
 const entrada = recibido || { ...R.ESPERA, personas: 1, quien: 0, rio: (Math.random() * 0xffffff) | 0, frase: 0, tramos: [] };
 let piezas = [], riegos = 0, est = R.estadoInicial(entrada), efectos = R.efectos(piezas);
-let elegida = null, terminado = false, conGarza = false, ultimaAccion = 0, historial = [];
+let elegida = null, terminado = false, conGarza = false, ultimaAccion = 0, historial = [], paso = 0; // paso de la guía: 1 el tubo, 2 el ahuehuete, 0 ya sabe
 const vistas = new Map(); // pos → dibujo
 
 const datos = cargaDatos();
@@ -65,6 +65,7 @@ function coloca(tipo, pos) {
   piezas.push({ tipo, pos }); historial.push({ tipo, pos });
   vistas.set(pos, dibuja(tipo, pos));
   sonido.nota(); cambia();
+  if (paso === 2 && tipo === "arbol") return terminaGuia();
   if (tipo === "planta" || tipo === "botella" || quedan() < R.COSTO[tipo]) elige(null);
   return true;
 }
@@ -111,7 +112,7 @@ function cambia() {
 // ---- botones
 const bandeja = $("#bandeja"), botones = {};
 for (const tipo of [...R.TIPOS, "huerto"]) {
-  const c = R.COSTO[tipo] ?? 1, b = nodo("button", { type: "button", className: "pieza" }, nodo("img", { src: Arte.icono(tipo), alt: "" }), nodo("span", { textContent: NOMBRES[tipo] }), nodo("i", { textContent: c }));
+  const c = R.COSTO[tipo] ?? 1, b = nodo("button", { type: "button", className: "pieza" }, nodo("img", { src: Arte.icono(tipo), alt: "" }), nodo("span", { textContent: NOMBRES[tipo] }), nodo("i", {}, $(".contador svg").cloneNode(true), `${c}`)); // la gota dice que el número es un costo
   b.setAttribute("aria-label", `${NOMBRES[tipo].replace("\u00ad", "")}, cuesta ${c} ${c > 1 ? "gotas" : "gota"}`);
   b.onclick = () => {
     if (tipo === "huerto") return riega();
@@ -126,7 +127,7 @@ function pintaBandeja() {
   const q = quedan();
   $("#gotas").textContent = q; $("#gotas").parentElement.setAttribute("aria-label", `Te quedan ${q} gotas de ${R.GOTAS}`);
   for (const [t, b] of Object.entries(botones)) {
-    b.disabled = terminado || q < (R.COSTO[t] ?? 1) || (t === "huerto" && riegos >= R.RIEGOS) || (t === "planta" && piezas.some((p) => p.tipo === "planta")) || (t === "botella" && piezas.some((p) => p.tipo === "botella"));
+    b.disabled = terminado || (paso && t !== "arbol") || q < (R.COSTO[t] ?? 1) || (t === "huerto" && riegos >= R.RIEGOS) || (t === "planta" && piezas.some((p) => p.tipo === "planta")) || (t === "botella" && piezas.some((p) => p.tipo === "botella"));
     b.setAttribute("aria-pressed", elegida === t);
   }
   $("#deshacer").disabled = conGarza || !historial.length;
@@ -135,6 +136,7 @@ function pintaBandeja() {
 const capaLugares = $("#lugares");
 function elige(t) {
   elegida = t; pintaBandeja(); pintaLugares();
+  if (paso === 2) return pideArbol();
   if (t) dice({ arbol: "Toca una orilla para plantarlo.", piedra: "Toca el agua para poner piedras: hacen burbujas.", humedal: "Toca la orilla del agua: sus raíces me filtran." }[t], 4);
 }
 function pintaLugares() {
@@ -157,6 +159,10 @@ const marcas = [["agua", xT - 34, yT - 12, "¿Qué pasa con esta agua?", "planta
   b.setAttribute("aria-label", texto);
   b.onclick = async () => {
     const d = (await datos)[id], puede = !piezas.some((p) => p.tipo === tipo) && quedan() >= R.COSTO[tipo];
+    if (paso === 1) { // en la guía, saber y ayudar van juntos
+      mano.quita(); b.classList.add("vista"); pide("¿Tú qué crees?");
+      return adivina(d, null, null, { texto: "Limpiar el agua", haz: () => { coloca(tipo, R.POS_PLANTA); pide("¡Mira! Ahora sale más limpia."); setTimeout(() => guia(2), calma ? 1500 : 2800); } });
+    }
     b.classList.add("vista"); elige(null); calla();
     adivina(d, puede && { texto: `${tipo === "planta" ? "Tratar el agua" : "Guardar el aceite"} (${R.COSTO[tipo]} ${R.COSTO[tipo] > 1 ? "gotas" : "gota"})`, haz: () => coloca(tipo, tipo === "planta" ? R.POS_PLANTA : R.POS_BOTELLA) });
   };
@@ -197,8 +203,26 @@ function empieza(p) {
   ultimaAccion = esc.t;
   setTimeout(() => {
     document.body.classList.add("jugando"); acomoda();
-    dice("Gracias por tocarme. Haz que vuelva la garza.", 6);
-  }, calma ? 400 : 2100);
+    if (sabeJugar("a")) dice("Haz que vuelva la garza.", 5); else guia(1);
+  }, calma ? 400 : 1700);
+}
+
+// ---- la guía del principio: una cosa a la vez
+function guia(k) {
+  paso = k; document.body.classList.toggle("guia", k > 0); document.body.dataset.paso = k;
+  pintaBandeja();
+  if (k === 1) { const m = marcas[0]; m.b.classList.add("aqui"); pide("Algo ensucia el agua. Toca el signo «?»"); mano.toca(() => esc.aPantalla(m.x, m.y)); }
+  if (k === 2) pideArbol();
+}
+function pideArbol() {
+  if (elegida) { pide("Toca un círculo para plantarlo."); mano.toca(() => { const m = lugarXY("arbol", 35); return esc.aPantalla(m.x, m.y); }); }
+  else { pide("Toca el árbol para elegirlo."); mano.toca(() => { const r = botones.arbol.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.2 }; }, true); }
+}
+function terminaGuia() {
+  mano.quita(); sabeJugar("a", true); pide("¡Echó raíces! Da sombra y vida.");
+  elegida = null; paso = 3; pintaBandeja(); pintaLugares();
+  setTimeout(() => { guia(0); ultimaAccion = esc.t; dice(`Te quedan ${quedan()} gotas. Cada cosa que pones gasta algunas. ¡Haz que vuelva la garza!`, 7); }, calma ? 1500 : 2600);
+  return true;
 }
 
 // ---- las cuatro señales
@@ -240,8 +264,8 @@ esc.cada((dt, t) => {
     l.rotation = Math.atan2(y - l.y, nx - l.x) * 0.6; l.position.set(nx, y); l.alto = 34 + Math.sin(t * 2 + l.f) * 12;
   });
   if (garzaS?.volando) garzaS.aletea(t);
-  if (esc.despierto && !conGarza && !terminado && !abierta() && t - ultimaAccion > 2.4 && R.vuelveLaGarza(est, entrada, piezas, riegos)) vuelve();
-  if (document.body.classList.contains("jugando") && !conGarza && !terminado && !abierta() && t - ultimaAccion > 9 && t - dandoPistas > 12) { dandoPistas = t; pista(); }
+  if (!paso && esc.despierto && !conGarza && !terminado && !abierta() && t - ultimaAccion > 2.4 && R.vuelveLaGarza(est, entrada, piezas, riegos)) vuelve();
+  if (!paso && document.body.classList.contains("jugando") && !conGarza && !terminado && !abierta() && t - ultimaAccion > 9 && t - dandoPistas > 12) { dandoPistas = t; pista(); }
 });
 function pista() {
   const hay = (x) => piezas.some((p) => p.tipo === x), s = R.salida(est, entrada, riegos);
@@ -289,11 +313,9 @@ function retrato() {
 }
 
 // ---- portada
-$("#de").textContent = recibido ? `${apodo(entrada.quien)} te manda el río.` : "Garza Valiente te manda el río.";
-$("#frase").textContent = `«${FRASES[entrada.frase]}»`;
-if (entrada.personas > 1) $("#cuantas").textContent = `Ya pasó por ${entrada.personas} personas.`;
+portada(recibido);
 sonido.inicia(); pintaBandeja();
 document.body.classList.add("lista"); document.body.classList.toggle("calma", calma);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (abierta()) cierraFicha(); else elige(null); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (abierta()) { cierraFicha(); if (paso === 1) guia(1); } else elige(null); } });
 window.addEventListener("hashchange", () => location.reload());
-if (["localhost", "127.0.0.1"].includes(location.hostname)) window.juego = { R, esc, coloca, riega, deshace, ver: () => ({ s: R.senales(est, entrada, piezas, riegos), sal: R.salida(est, entrada, riegos), piezas, riegos, conGarza, quedan: quedan(), calidad: esc.calidad() }) };
+if (["localhost", "127.0.0.1"].includes(location.hostname)) window.juego = { get paso() { return paso; }, R, esc, coloca, riega, deshace, ver: () => ({ s: R.senales(est, entrada, piezas, riegos), sal: R.salida(est, entrada, riegos), piezas, riegos, conGarza, quedan: quedan(), calidad: esc.calidad() }) };

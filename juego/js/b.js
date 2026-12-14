@@ -3,8 +3,7 @@ import * as R from "./rio.js";
 import { ALTO, centro, medio } from "./agua.js";
 import * as Arte from "./arte.js";
 import { crearEscena, Cardumen, calma } from "./escena.js";
-import { apodo, FRASES } from "./enlace.js";
-import { $, nodo, dice, calla, adivina, cargaDatos, sonido, llegada, pasar } from "./ui.js";
+import { $, nodo, dice, calla, adivina, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar } from "./ui.js";
 const gsap = window.gsap;
 
 const FILAS = 40, COLS = 9, LARGO = 14400, YG = 1130, Y0 = ALTO - YG, META = 0.5; // YG: dónde se ve la gota (0 = horizonte, 1600 = cerca)
@@ -26,7 +25,7 @@ for (let y = 1250, i = 0; y < LARGO - 500; y += 330 - Math.min(60, i * 1.8), i++
   while (carril === antes) carril = ((r() * 5) | 0) - 2; // nunca dos veces en el mismo carril
   const v = carril * 0.36, tipo = i % 9 === 6 ? "humedal" : i % 3 === 2 ? "arbol" : "pez";
   pon(tipo, y, tipo === "pez" ? v : Math.sign(v || r() - 0.5));
-  if (i > 1 && r() < 0.35 + i * 0.012) pon("aceite", y + (r() - 0.5) * 60, tipo === "pez" ? (v > 0 ? v - 0.95 : v + 0.95) * 0.85 : -Math.sign(v || 1) * 0.1);
+  if (i > 4 && r() < 0.35 + i * 0.012) pon("aceite", y + (r() - 0.5) * 60, tipo === "pez" ? (v > 0 ? v - 0.95 : v + 0.95) * 0.85 : -Math.sign(v || 1) * 0.1);
 }
 const vivos = cosasRio.filter((c) => c.tipo === "pez" || c.tipo === "arbol"), manchas = cosasRio.filter((c) => c.tipo === "aceite");
 for (const m of manchas) m.r = 92 + r() * 34;
@@ -47,10 +46,12 @@ const matas = esc.matas(260, LARGO + ALTO, entrada.rio % 97).map((s) => ({ s, y:
 // ---- la gota
 const gota = Arte.sprite(Arte.gota(), 0.5, 0.6), brillo = Arte.sprite(Arte.luz());
 brillo.tint = 0x7ffcff; brillo.alpha = 0; brillo.scale.set(1.15); brillo.blendMode = "add";
-aire.addChild(brillo, gota);
+const flecha = Arte.flecha(); flecha.scale.set(1.5); flecha.visible = false;
+aire.addChild(brillo, gota, flecha);
 const cardumen = new Cardumen(esc, vivos.filter((v) => v.tipo === "pez").length, { capa: esc.bajo, tam: 1.45 });
 for (const p of cardumen.peces) p.activo = false;
 let vel = 0, pos = 0, meta = 0, sucia = 0, jugando = false, acabado = false, despiertos = 0, siguiente = 0, garzaS = null, golpes = 0, cam = centro(Y0) * 0.62;
+let paso = 0, movido = 0, vioAceite = false; // la guía: 1 mover la gota, 2 despertar a alguien, 0 ya sabe
 const rastro = [], limpias = []; // por dónde pasó y qué despertó
 const est = { sucio: new Float32Array(FILAS * COLS).fill(base), aceite: new Float32Array(FILAS * COLS), oxi: new Float32Array(FILAS * COLS) };
 
@@ -83,6 +84,7 @@ function despierta(c, t) {
     Object.assign(p, { x: c.x, y, activo: true, vx: 0, vy: -200 }); p.s.alpha = 0.95; p.s.rotation = c.s.rotation; c.s.visible = false;
   }
   $("#cuenta").textContent = despiertos;
+  if (paso === 2) { paso = 3; sabeJugar("b", true); pide("¡Despertó! Pasa también junto a los árboles secos."); gsap.delayedCall(3.2, () => { paso = 0; document.body.classList.remove("guia"); }); }
 }
 function mancha(t) {
   sucia = 1; golpes++;
@@ -95,10 +97,10 @@ function mancha(t) {
 
 esc.cada((dt, t) => {
   if (jugando && !acabado) {
-    const av = off / LARGO, objetivo = 300 + av * 130;
+    const av = off / LARGO, objetivo = paso === 1 ? 0 : paso === 2 ? 190 : 300 + av * 130; // la gota espera a que la muevas
     vel += (objetivo * (sucia > 0.5 ? 0.82 : 1) - vel) * Math.min(1, dt * 1.6);
     const teclas = (tecla.ArrowRight ? 1 : 0) - (tecla.ArrowLeft ? 1 : 0);
-    if (teclas) meta = Math.max(-1, Math.min(1, meta + teclas * dt * 2.4));
+    if (teclas) mueve(Math.max(-1, Math.min(1, meta + teclas * dt * 2.4)));
   } else vel += (0 - vel) * Math.min(1, dt * 1.8);
   const dy = vel * dt; off += dy; agua.bajarOndas(-dy); u.uOff = off;
 
@@ -127,6 +129,10 @@ esc.cada((dt, t) => {
     } else if (sucia <= 0.02 && (c.tipo === "pez" ? d < 92 : dx < 235)) despierta(c, t);
   }
   for (const m of matas) { const y = pant(m.y), v = y > -20 && y < ALTO + 120; if (m.s.visible !== v) m.s.visible = v; if (v) m.s.y = y; }
+  // la flecha marca a quien sigue, y el aceite se anuncia antes de llegar
+  const prox = paso === 2 && cosasRio.find((c) => c.tipo === "pez" && !c.hecho && pant(c.y) < YG - 20);
+  flecha.visible = !!prox; if (prox) { flecha.position.set(prox.x, pant(prox.y)); flecha.alto = 44 + (calma ? 0 : Math.sin(t * 5) * 14); }
+  if (!vioAceite && paso !== 1 && manchas.some((m) => !m.hecho && pant(m.y) > 560 && pant(m.y) < YG - 150)) { vioAceite = true; if (!golpes) dice("Lo oscuro es aceite. ¡Esquívalo!", 4); }
   cardumen.mueve(dt, t, () => 1, { x: gota.x, y: YG + 130 });
   const frac = despiertos / vivos.length;
   u.uVida += (Math.min(1, 0.08 + frac * 1.15) - u.uVida) * Math.min(1, dt * 1.2); sonido.vida(0.2 + frac);
@@ -158,7 +164,11 @@ async function final(frac, garza) {
 
 // ---- controles
 const lienzo = $("#escena"), tecla = {};
-const sigueDedo = (e) => { const b = lienzo.getBoundingClientRect(), p = esc.aMundo(e.clientX - b.left, e.clientY - b.top), y = off + Y0, g = agua.ve(0, YG); meta = Math.max(-1, Math.min(1, ((e.clientX - b.left - g.x) / g.s - centro(y)) / ancho(y))); return p; };
+function mueve(v) { // la primera vez, mover la gota es aprender a jugar
+  if (paso === 1) { movido += Math.abs(v - meta); if (movido > 0.7) { paso = 2; mano.quita(); sonido.nota(); pide("Pasa sobre los peces dormidos para despertarlos."); } }
+  meta = v;
+}
+const sigueDedo = (e) => { const b = lienzo.getBoundingClientRect(), p = esc.aMundo(e.clientX - b.left, e.clientY - b.top), y = off + Y0, g = agua.ve(0, YG); mueve(Math.max(-1, Math.min(1, ((e.clientX - b.left - g.x) / g.s - centro(y)) / ancho(y)))); return p; };
 lienzo.addEventListener("pointerdown", (e) => { lienzo.setPointerCapture?.(e.pointerId); const p = sigueDedo(e); agua.onda(p.x, p.y, 0.8); if (!esc.despierto) empieza(p); });
 lienzo.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "mouse") sigueDedo(e); });
 addEventListener("keydown", (e) => { tecla[e.key] = true; });
@@ -171,14 +181,15 @@ function empieza(p) {
   esc.chispas(Arte.luz(), p.x, p.y, { n: 18, color: 0x9ffff0, radio: 240, tam: 0.22, dur: 1.6 });
   setTimeout(() => {
     document.body.classList.add("jugando"); jugando = true;
-    dice("Ahora eres agua. Mueve el dedo y despierta a quienes duermen.", 5);
-  }, calma ? 400 : 1900);
+    if (sabeJugar("b")) return dice("Despierta a quienes duermen.", 4);
+    document.body.classList.add("guia"); paso = 1;
+    pide(matchMedia("(pointer: coarse)").matches ? "Desliza el dedo a los lados: la gota te sigue." : "Mueve el ratón a los lados: la gota te sigue.");
+    mano.sigue(() => [-0.75, 0.75, -0.75].map((v) => agua.ve(xDe(off + Y0, v), YG + 60)), 3);
+  }, calma ? 400 : 1500);
 }
 
 // ---- portada
-$("#de").textContent = recibido ? `${apodo(entrada.quien)} te manda el río.` : "Garza Valiente te manda el río.";
-$("#frase").textContent = `«${FRASES[entrada.frase]}»`;
-if (entrada.personas > 1) $("#cuantas").textContent = `Ya pasó por ${entrada.personas} personas.`;
+portada(recibido);
 sonido.inicia(); document.body.classList.add("lista"); document.body.classList.toggle("calma", calma);
 window.addEventListener("hashchange", () => location.reload());
-if (["localhost", "127.0.0.1"].includes(location.hostname)) window.juego = { esc, cosasRio, mueve: (v) => { meta = v; }, salta: (y) => { off = y; }, ver: () => ({ off, vel, pos, sucia, golpes, despiertos, total: vivos.length, acabado, calidad: esc.calidad() }) };
+if (["localhost", "127.0.0.1"].includes(location.hostname)) window.juego = { get paso() { return paso; }, esc, cosasRio, mueve, salta: (y) => { off = y; }, ver: () => ({ off, vel, pos, sucia, golpes, despiertos, total: vivos.length, acabado, calidad: esc.calidad() }) };
