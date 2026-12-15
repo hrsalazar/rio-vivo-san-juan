@@ -10,12 +10,14 @@
     "Síguenos para conocer el río que visitas: @riovivo.sanjuan, riovivosanjuan.org."
   ],
   "images": [
-    "slide-01.png",
-    "slide-02.png",
-    "slide-03.png",
-    "slide-04.png",
-    "slide-05.png"
+    "slide-01.jpg",
+    "slide-02.jpg",
+    "slide-03.jpg",
+    "slide-04.jpg",
+    "slide-05.jpg"
   ],
   "collaborators": [],
-  "status": "scheduled"
+  "status": "scheduled",
+  "aprobado_en": "2026-12-15T10:29:25.788Z",
+  "borrador": "02-visita-tequis"
 }
