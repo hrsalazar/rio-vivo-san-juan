@@ -20,7 +20,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null, HIST = null, volverA = "#app";
+  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null, HIST = null, BOL = null, volverA = "#app";
   const imgCache = new Map(); // folder -> [{url, bytes}]
 
   /* ---------- cifrado ---------- */
@@ -187,9 +187,12 @@
     $("#voices-btn").hidden = $("#voices-banner").hidden = !VOCES;
     try { HIST = JSON.parse(td.decode(await getBin("historias.bin"))); } catch { HIST = null; }
     $("#stories-btn").hidden = $("#stories-banner").hidden = !HIST;
+    try { BOL = JSON.parse(td.decode(await getBin("boletin.bin"))); } catch { BOL = null; }
+    $("#news-btn").hidden = $("#news-banner").hidden = !BOL || !BOL.numeros.length;
     await refresh();
     if (VOCES && location.hash === "#voces") openVoices();
     if (HIST && location.hash === "#historias") openStories();
+    if (BOL && location.hash === "#boletin") openNews();
   }
   $("#who").addEventListener("change", (e) => localStorage.setItem("rvsj-nombre", e.target.value.trim()));
   const quien = () => $("#who").value.trim() || "Alguien del equipo";
@@ -411,6 +414,219 @@
     document.querySelectorAll("#voices-body audio").forEach((a) => a.pause());
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     $("#voices").hidden = true; $("#app").hidden = false;
+  });
+
+  /* ---------- boletín ---------- */
+  // Un número por mes (datos/boletin.bin: la plantilla y los números). Lo que el equipo cambia, comenta y aprueba vive en
+  // decisiones.bin (DEC.boletin[id]). Se aprueba con dos nombres distintos; un cambio guardado borra las aprobaciones.
+  // La segunda aprobación escribe boletin/<id>/ (versión web, versión para el correo y numero.json, sin nombres).
+  // El número de prueba nunca escribe nada público.
+  const GRUPOS = [
+    ["Bandeja de entrada", [["asunto", "Asunto (máx. 45 caracteres)", 1, 45], ["previa", "Línea de vista previa (máx. 90)", 1, 90], ["numero", "Número", 1], ["mes", "Mes", 1]]],
+    ["Carta", [["carta_titulo", "Título", 1], ["carta", "Carta (unas 150 palabras)", 10], ["foto", "Foto (dirección https)", 1], ["foto_alt", "Descripción de la foto", 2], ["foto_credito", "Crédito de la foto (opcional)", 1]]],
+    ["Lo que logramos juntos", [["c1_n", "Cifra 1", 1], ["c1_t", "Qué cuenta la cifra 1", 1], ["c2_n", "Cifra 2", 1], ["c2_t", "Qué cuenta la cifra 2", 1], ["c3_n", "Cifra 3", 1], ["c3_t", "Qué cuenta la cifra 3", 1], ["gracias", "Gracias", 3], ["del_grupo", "Lo que salió del grupo", 3]]],
+    ["Pásala", [["wa_texto", "Mensaje de WhatsApp (el enlace se agrega solo)", 3]]],
+    ["El agua en las noticias", [["local_titulo", "Noticia local: título", 1], ["local_texto", "Noticia local: texto", 6], ["local_que_hacer", "Qué puedes hacer", 3], ["local_url", "Fuente (dirección)", 1], ["local_fuente", "Fuente (nombre)", 1], ["esperanza_titulo", "Noticia de esperanza: título", 1], ["esperanza_texto", "Noticia de esperanza: texto", 5], ["esperanza_url", "Fuente (dirección)", 1], ["esperanza_fuente", "Fuente (nombre)", 1]]],
+    ["Nos vemos en el río", [["jornada_fecha", "Fecha", 1], ["jornada_hora", "Hora", 1], ["jornada_lugar", "Lugar", 1], ["jornada_llevar", "Qué llevar", 2]]],
+    ["Cierre", [["rio_dice", "El río dice…", 3], ["ingles", "In English (2 líneas)", 3]]]
+  ];
+  const CLAVES = GRUPOS.flatMap(([, fs]) => fs.map((f) => f[0]));
+  const OBLIGA = ["asunto", "previa", "numero", "mes", "carta_titulo", "carta", "c1_n", "c1_t", "c2_n", "c2_t", "c3_n", "c3_t", "wa_texto", "jornada_fecha", "jornada_hora", "jornada_lugar"];
+  const ENLACES = new Set(["foto", "web_url", "wa_url", "local_url", "esperanza_url", "baja_url"]);
+  const NOMBRE_CAMPO = Object.fromEntries(GRUPOS.flatMap(([, fs]) => fs.map((f) => [f[0], f[1].replace(/ \(.*\)$/, "")])));
+  let nid = null, compu = false, tPinta = 0;
+  // Vista previa en un iframe sin scripts. Hereda la política de seguridad de esta página, que no permite estilos en línea:
+  // por eso, al cargar, esta página aplica los estilos con CSSOM (permitido) y las fotos del sitio se piden a este mismo dominio.
+  function mandaVista(html) {
+    const f = $("#news-frame");
+    f.onload = () => {
+      const d = f.contentDocument; if (!d) return;
+      d.querySelectorAll("[style]").forEach((e) => { e.style.cssText = e.getAttribute("style"); });
+      const css = [...d.querySelectorAll("style")].map((x) => x.textContent).join("\n");
+      try { const sh = new f.contentWindow.CSSStyleSheet(); sh.replaceSync(css); d.adoptedStyleSheets = [sh]; } catch { /* sin estilos responsivos */ }
+    };
+    f.srcdoc = html.replace(/(src|href)="https:\/\/riovivosanjuan\.org\/(img\/[^"]+)"/g, '$1="../$2"').replace(/<a href=/g, '<a target="_blank" rel="noopener" href=');
+  }
+  const decB = (id) => (DEC.boletin && DEC.boletin[id]) || {};
+  const numeroDe = (id) => BOL.numeros.find((n) => n.id === id);
+  const guardados = (n) => ({ ...n.campos, ...(decB(n.id).campos || {}) });
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const webUrl = (id) => `https://riovivosanjuan.org/boletin/${id}/`;
+  // modo: "correo" (lo que se envía), "web" (boletin/<id>/) o "vista" (la vista previa de aquí)
+  function pinta(c, id, modo) {
+    const v = { ...c, web_url: webUrl(id), wa_url: "https://wa.me/?text=" + encodeURIComponent(`${(c.wa_texto || "").trim()} ${webUrl(id)}`), baja_url: modo === "correo" ? "[[BAJA_URL]]" : "#" };
+    const si = (k) => k === "email" ? modo !== "web" : k === "web" ? modo === "web" : !!String(v[k] ?? "").trim();
+    let h = BOL.plantilla.replace(/^<!DOCTYPE html>\s*<!--[\s\S]*?-->/, "<!DOCTYPE html>"), antes;
+    do { antes = h; h = h.replace(/<!--si:(\w+)-->([\s\S]*?)<!--\/si:\1-->/g, (_, k, cuerpo) => si(k) ? cuerpo : ""); } while (h !== antes);
+    h = h.replace(/\{\{(\w+)\}\}/g, (_, k) => ENLACES.has(k) ? esc(v[k]) : esc(v[k]).replace(/\r?\n/g, "<br>"));
+    return h;
+  }
+  function leeCampos() {
+    const out = {};
+    CLAVES.forEach((k) => { out[k] = $("#nf-" + k).value; });
+    return out;
+  }
+  function cambios(n, c) { // solo lo que difiere del borrador original
+    const x = {};
+    CLAVES.forEach((k) => { if ((c[k] ?? "") !== (n.campos[k] ?? "")) x[k] = c[k]; });
+    return x;
+  }
+  const sucio = (n) => JSON.stringify(cambios(n, leeCampos())) !== JSON.stringify(decB(n.id).campos || {});
+  function revisa(c, id) {
+    const out = [];
+    OBLIGA.filter((k) => !String(c[k] || "").trim()).forEach((k) => out.push(`Falta: ${NOMBRE_CAMPO[k]}.`));
+    if ((c.asunto || "").length > 45) out.push(`El asunto tiene ${c.asunto.length} caracteres; el máximo es 45 para que se lea completo en el teléfono.`);
+    if ((c.previa || "").length > 90) out.push("La línea de vista previa pasa de 90 caracteres.");
+    const todo = CLAVES.map((k) => c[k] || "").join(" ");
+    if (/_{3,}|\[X\]|\[ *\]|\{\{|por verificar/i.test(todo)) out.push("Todavía hay espacios por llenar (___, [X] o «por verificar»).");
+    ["foto", "local_url", "esperanza_url"].forEach((k) => { if (c[k] && !/^https?:\/\/[^\s"'<>]+$/.test(c[k].trim())) out.push(`${NOMBRE_CAMPO[k]}: la dirección debe empezar con https://.`); });
+    if (c.local_url && !c.local_fuente) out.push("Falta el nombre de la fuente de la noticia local.");
+    if (c.esperanza_url && !c.esperanza_fuente) out.push("Falta el nombre de la fuente de la noticia de esperanza.");
+    const kb = te.encode(pinta(c, id, "correo")).length / 1024;
+    if (kb > 95) out.push(`El correo pesa ${kb.toFixed(0)} KB; Gmail lo corta arriba de 100 KB. Acorta el texto.`);
+    return out;
+  }
+  function estadoNews(n) {
+    const x = decB(n.id), a = (x.aprobaciones || []).length;
+    if (a >= 2) return n.prueba ? ["Aprobado (prueba: no se envía)", "aprobado"] : x.envio === "enviado" ? ["Enviado", "publicado"] : ["Aprobado: listo para enviar", "aprobado"];
+    return a === 1 ? ["Falta 1 aprobación", "en_espera"] : ["Por revisar", "pendiente"];
+  }
+  function nmsg(t, cls) { const m = $("#news-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  function vistaPrevia() {
+    const n = numeroDe(nid), c = leeCampos();
+    mandaVista(pinta(c, nid, "vista"));
+    $("#news-inbox").textContent = `Asunto: ${c.asunto || "(vacío)"} · ${c.previa || ""}`;
+    const kb = te.encode(pinta(c, nid, "correo")).length / 1024;
+    $("#news-size").textContent = `Peso del correo: ${kb.toFixed(0)} KB de 100. Vista previa con datos de ${n.prueba ? "prueba" : "este mes"}; el botón de darse de baja funciona solo en el correo real.`;
+    GRUPOS.forEach(([, fs]) => fs.forEach(([k, , , max]) => {
+      if (!max) return;
+      const cnt = $("#nc-" + k), len = c[k].length;
+      cnt.textContent = `${len} / ${max}`; cnt.className = "counter" + (len > max ? " over" : "");
+    }));
+  }
+  function fillNews() {
+    const n = numeroDe(nid), x = decB(nid), c = guardados(n);
+    CLAVES.forEach((k) => { $("#nf-" + k).value = c[k] ?? ""; });
+    const [t, cls] = estadoNews(n);
+    const b = $("#news-badge"); b.textContent = t; b.className = "badge b-" + cls;
+    $("#news-prueba").hidden = !n.prueba;
+    $("#news-notes").textContent = n.notas || "Sin notas.";
+    const ap = $("#news-approvals"); ap.textContent = "";
+    (x.aprobaciones || []).forEach((a) => { const li = el("li"); li.append(el("b", "news-ok", "✓ " + a.quien), el("small", null, " · " + fmtDate(a.fecha))); ap.append(li); });
+    if (!(x.aprobaciones || []).length) ap.append(el("li", "fine", "Nadie ha aprobado todavía."));
+    const cm = $("#news-comments"); cm.textContent = "";
+    (x.comentarios || []).forEach((k) => { const li = el("li"); li.append(el("b", null, k.quien), el("small", null, " · " + fmtDate(k.fecha)), el("p", null, k.texto)); cm.append(li); });
+    const hi = $("#news-history"); hi.textContent = "";
+    (x.historial || []).slice().reverse().forEach((h) => { const li = el("li"); li.append(el("b", null, h.quien), el("span", null, " " + h.accion), el("small", null, " · " + fmtDate(h.fecha))); hi.append(li); });
+    const listo = (x.aprobaciones || []).length >= 2;
+    $("#news-approve").disabled = !TOKEN || listo;
+    $("#news-save").disabled = !TOKEN || x.envio === "enviado";
+    vistaPrevia();
+  }
+  function armaCampos() {
+    const box = $("#news-fields"); box.textContent = "";
+    GRUPOS.forEach(([titulo, fs]) => {
+      const g = el("div", "news-group"); g.append(el("h3", null, titulo));
+      fs.forEach(([k, label, rows, max]) => {
+        const l = el("label", null, label); l.htmlFor = "nf-" + k;
+        const f = rows > 1 ? el("textarea") : el("input");
+        f.id = "nf-" + k; if (rows > 1) f.rows = rows; else f.type = "text";
+        f.addEventListener("input", () => { clearTimeout(tPinta); tPinta = setTimeout(vistaPrevia, 250); });
+        g.append(l, f);
+        if (max) { const cnt = el("p", "counter"); cnt.id = "nc-" + k; g.append(cnt); }
+      });
+      box.append(g);
+    });
+  }
+  function openNews() {
+    document.querySelectorAll("#app, #detail, #voices, #learn, #stories").forEach((x) => { x.hidden = true; });
+    $("#news").hidden = false; window.scrollTo(0, 0);
+    const nums = BOL.numeros.slice().sort((a, b) => b.id.localeCompare(a.id));
+    if (!nid || !numeroDe(nid)) nid = nums[0].id;
+    const pick = $("#news-pick"); pick.textContent = "";
+    nums.forEach((n) => { const o = el("option", null, `${n.campos.mes || n.id}${n.prueba ? " (prueba)" : ""}`); o.value = n.id; pick.append(o); });
+    pick.value = nid; $("#news-pick-l").hidden = nums.length < 2;
+    if (!$("#news-fields").childElementCount) armaCampos();
+    $("#news-who").value = $("#who").value;
+    nmsg(TOKEN ? "" : "Solo lectura: falta la llave de GitHub, así que no se pueden guardar cambios ni aprobar.");
+    fillNews();
+  }
+  function marcaVista(c) { compu = c; $("#news-frame").classList.toggle("compu", c); $("#news-movil").setAttribute("aria-pressed", String(!c)); $("#news-compu").setAttribute("aria-pressed", String(c)); }
+  async function actNews(kind) {
+    const n = numeroDe(nid), c = leeCampos(), texto = $("#news-comment").value.trim();
+    const who = $("#news-who").value.trim();
+    if (!who) { nmsg("Escribe tu nombre: así sabemos quién aprobó o comentó.", "err"); $("#news-who").focus(); return; }
+    if (kind === "guardar" && !sucio(n) && !texto) { nmsg("No hay cambios que guardar.", ""); return; }
+    if (kind === "aprobar") {
+      if (sucio(n)) { nmsg("Primero guarda tus cambios; luego apruebas.", "err"); return; }
+      const probs = revisa(c, nid);
+      if (probs.length) { nmsg(probs.join(" "), "err"); return; }
+      if ((decB(nid).aprobaciones || []).some((a) => mismo(a.quien, who))) { nmsg("Ya aprobaste este número. Falta que lo apruebe otra persona.", "err"); return; }
+      const segunda = (decB(nid).aprobaciones || []).length === 1;
+      if (!confirm(n.prueba ? "Es el número de prueba: tu aprobación queda registrada, pero no se envía. ¿Aprobar?"
+        : segunda ? "Eres la segunda aprobación: el boletín queda listo para enviarse el miércoles. ¿Aprobar?" : "¿Aprobar este boletín? Falta una segunda persona.")) return;
+    }
+    const now = new Date().toISOString();
+    $("#who").value = who; localStorage.setItem("rvsj-nombre", who);
+    nmsg("Guardando…");
+    $("#news-approve").disabled = $("#news-save").disabled = true;
+    try {
+      let borradas = false;
+      await commit(kind === "aprobar" ? `Equipo: Aprueba el boletín ${nid}` : `Equipo: Guarda cambios en el boletín ${nid}`, async () => {
+        DEC.boletin = DEC.boletin || {};
+        const x = DEC.boletin[nid] || (DEC.boletin[nid] = {});
+        x.aprobaciones = x.aprobaciones || []; x.comentarios = x.comentarios || []; x.historial = x.historial || [];
+        if (x.envio === "enviado") throw new Error("Este boletín ya se envió; no se puede cambiar.");
+        const nuevos = cambios(n, c), files = [], del = [];
+        borradas = false;
+        if (JSON.stringify(nuevos) !== JSON.stringify(x.campos || {})) {
+          x.campos = nuevos;
+          if (x.aprobaciones.length) { x.aprobaciones = []; borradas = true; }
+          x.historial.push({ accion: "guardó cambios" + (borradas ? " (se borraron las aprobaciones)" : ""), quien: who, fecha: now });
+          if (!n.prueba && x.publicado) { del.push(...(await gh(`${R}/contents/boletin/${nid}?ref=${BRANCH}`) || []).filter((f) => f.type === "file").map((f) => f.path)); delete x.publicado; }
+        }
+        if (texto) x.comentarios.push({ quien: who, texto, fecha: now });
+        if (kind === "aprobar") {
+          if (x.aprobaciones.some((a) => mismo(a.quien, who))) throw new Error("Ya aprobaste este número.");
+          x.aprobaciones.push({ quien: who, fecha: now });
+          x.historial.push({ accion: "aprobó", quien: who, fecha: now });
+          if (x.aprobaciones.length >= 2 && !n.prueba) {
+            const fin = { ...n.campos, ...x.campos }, dir = `boletin/${nid}`;
+            files.push({ path: `${dir}/index.html`, b64: b64e(te.encode(pinta(fin, nid, "web"))) });
+            files.push({ path: `${dir}/correo.html`, b64: b64e(te.encode(pinta(fin, nid, "correo"))) });
+            files.push({ path: `${dir}/numero.json`, b64: b64e(te.encode(JSON.stringify({ id: nid, asunto: fin.asunto, previa: fin.previa, aprobado_en: now, envio: "pendiente" }, null, 2) + "\n")) });
+            x.publicado = now;
+          }
+        }
+        x.actualizado = now;
+        files.unshift({ path: DEC_PATH, b64: b64e(await enc(te.encode(JSON.stringify(DEC)))) });
+        return { files, del };
+      });
+      $("#news-comment").value = "";
+      fillNews();
+      const a = (decB(nid).aprobaciones || []).length;
+      nmsg(kind === "aprobar"
+        ? (a >= 2 ? (n.prueba ? "¡Aprobado por dos personas! Es de prueba: no se envía." : "¡Aprobado por dos personas! Quedó listo para enviarse.") : "Aprobado. Falta una segunda persona.")
+        : borradas ? "Cambios guardados. Como el texto cambió, las aprobaciones se borraron: hay que volver a aprobar." : "Guardado.", "ok");
+    } catch (e) {
+      nmsg("No se guardó: " + e.message, "err");
+      fillNews();
+    }
+  }
+  $("#news-btn").addEventListener("click", openNews);
+  $("#news-go").addEventListener("click", openNews);
+  $("#news-pick").addEventListener("change", () => {
+    if (sucio(numeroDe(nid)) && !confirm("Tienes cambios sin guardar. ¿Cambiar de número y perderlos?")) { $("#news-pick").value = nid; return; }
+    nid = $("#news-pick").value; fillNews();
+  });
+  $("#news-movil").addEventListener("click", () => marcaVista(false));
+  $("#news-compu").addEventListener("click", () => marcaVista(true));
+  $("#news-save").addEventListener("click", () => actNews("guardar"));
+  $("#news-approve").addEventListener("click", () => actNews("aprobar"));
+  $("#news-back").addEventListener("click", () => {
+    if (sucio(numeroDe(nid)) && !confirm("Tienes cambios sin guardar. ¿Salir y perderlos?")) return;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    $("#news").hidden = true; $("#app").hidden = false;
   });
 
   /* ---------- serie ¿Y si sí? ---------- */

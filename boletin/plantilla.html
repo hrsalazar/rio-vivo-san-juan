@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- Plantilla del boletín mensual de Río Vivo San Juan. La llena la página del equipo (equipo/equipo.js, función pinta).
+     Dobles llaves con un nombre = un campo de texto (se escapa; los saltos de línea se respetan).
+     Los bloques si:nombre ... /si:nombre solo aparecen si ese campo tiene texto; si:email y si:web separan
+     lo que va solo en el correo o solo en la versión web. Estilos en línea y tablas para Gmail, Outlook y teléfono. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>{{asunto}} · Boletín Río Vivo San Juan</title>
+<!--si:web-->
+<meta name="description" content="{{previa}}">
+<meta property="og:title" content="{{asunto}}">
+<meta property="og:description" content="{{previa}}">
+<meta property="og:image" content="{{foto}}">
+<meta property="og:url" content="{{web_url}}">
+<!--/si:web-->
+<style>
+  @media (max-width:620px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:26px!important} .cifra{display:block!important;width:100%!important;padding:0 0 14px!important} }
+  a{color:#0b3cb4}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#eef5ff;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef5ff">{{previa}}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef5ff">
+<tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:'Trebuchet MS',Arial,sans-serif;color:#0b1f4d">
+
+  <!-- Cabecera -->
+  <tr><td style="background:#0b3cb4;padding:22px 32px" class="px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="64" valign="middle"><img src="https://riovivosanjuan.org/img/logo.png" width="56" height="56" alt="Río Vivo San Juan" style="display:block;border:0;border-radius:50%"></td>
+      <td valign="middle" style="padding-left:14px;color:#ffffff">
+        <div style="font-size:20px;font-weight:bold;line-height:1.2">Río Vivo San Juan</div>
+        <div style="font-size:14px;color:#00e2c0;line-height:1.4">{{numero}} · {{mes}}</div>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Quiénes somos -->
+  <tr><td style="padding:18px 32px 0;font-size:14px;line-height:1.5;color:#3f5078" class="px">
+    Río Vivo San Juan: vecinas, vecinos y colectivos de Tequis y San Juan del Río que cada último domingo cuidamos el río juntos.
+    <!--si:email--><br><b>¿Te lo reenvió alguien?</b> <a href="https://riovivosanjuan.org/boletin/?de=reenvio" style="color:#0b3cb4;font-weight:bold">Suscríbete</a>: es gratis, una vez al mes. · <a href="{{web_url}}" style="color:#0b3cb4">Ver en el navegador</a><!--/si:email-->
+    <!--si:web--><br><b>¿Te lo pasaron?</b> <a href="https://riovivosanjuan.org/boletin/?de=reenvio" style="color:#0b3cb4;font-weight:bold">Suscríbete</a> y recíbelo cada mes: es gratis.<!--/si:web-->
+  </td></tr>
+
+  <!-- Carta -->
+  <tr><td style="padding:22px 32px 0" class="px">
+    <h1 class="h1" style="margin:0 0 12px;font-size:30px;line-height:1.15;color:#0b3cb4">{{carta_titulo}}</h1>
+    <!--si:foto--><img src="{{foto}}" width="536" alt="{{foto_alt}}" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:14px;margin:0 0 6px"><!--si:foto_credito--><div style="font-size:12px;color:#3f5078;margin:0 0 12px">{{foto_credito}}</div><!--/si:foto_credito--><!--/si:foto-->
+    <div style="font-size:17px;line-height:1.6">{{carta}}</div>
+  </td></tr>
+
+  <!-- Lo que logramos juntos -->
+  <tr><td style="padding:24px 32px 0" class="px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef5ff;border-radius:14px"><tr><td style="padding:20px 22px">
+      <div style="font-size:13px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#0b3cb4;margin-bottom:12px">Lo que logramos juntos</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td class="cifra" width="33%" valign="top" style="padding-right:10px"><div style="font-size:30px;font-weight:bold;color:#0b3cb4;line-height:1">{{c1_n}}</div><div style="font-size:14px;line-height:1.35;color:#3f5078">{{c1_t}}</div></td>
+        <td class="cifra" width="33%" valign="top" style="padding-right:10px"><div style="font-size:30px;font-weight:bold;color:#0b3cb4;line-height:1">{{c2_n}}</div><div style="font-size:14px;line-height:1.35;color:#3f5078">{{c2_t}}</div></td>
+        <td class="cifra" width="33%" valign="top"><div style="font-size:30px;font-weight:bold;color:#0b3cb4;line-height:1">{{c3_n}}</div><div style="font-size:14px;line-height:1.35;color:#3f5078">{{c3_t}}</div></td>
+      </tr></table>
+      <!--si:gracias--><div style="font-size:15px;line-height:1.55;margin-top:12px">{{gracias}}</div><!--/si:gracias-->
+      <!--si:del_grupo--><div style="font-size:15px;line-height:1.55;margin-top:12px;padding-top:12px;border-top:1px solid #d5e2f7"><b>💧 Lo que salió del grupo:</b> {{del_grupo}}</div><!--/si:del_grupo-->
+    </td></tr></table>
+  </td></tr>
+
+  <!-- Pásala -->
+  <tr><td align="center" style="padding:26px 32px 4px" class="px">
+    <div style="font-size:17px;line-height:1.5;margin-bottom:14px"><b>¿Conoces a alguien que quiera al río?</b> Pásale este boletín.</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#00e2c0" style="border-radius:999px">
+      <a href="{{wa_url}}" style="display:inline-block;padding:15px 30px;font-size:18px;font-weight:bold;color:#051d5e;text-decoration:none;border-radius:999px">Pásalo por WhatsApp</a>
+    </td></tr></table>
+  </td></tr>
+
+  <!-- El agua en las noticias -->
+  <tr><td style="padding:26px 32px 0" class="px">
+    <div style="font-size:13px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#0b3cb4;margin-bottom:10px">El agua en las noticias</div>
+    <!--si:local_titulo-->
+    <div style="font-size:19px;font-weight:bold;line-height:1.3;margin-bottom:6px">{{local_titulo}}</div>
+    <div style="font-size:16px;line-height:1.6">{{local_texto}}</div>
+    <!--si:local_que_hacer--><div style="font-size:16px;line-height:1.6;margin-top:8px;padding:10px 14px;background:#fff7d6;border-radius:10px"><b>Qué puedes hacer:</b> {{local_que_hacer}}</div><!--/si:local_que_hacer-->
+    <!--si:local_url--><div style="font-size:13px;margin-top:6px;color:#3f5078">Fuente: <a href="{{local_url}}" style="color:#0b3cb4">{{local_fuente}}</a></div><!--/si:local_url-->
+    <!--/si:local_titulo-->
+    <!--si:esperanza_titulo-->
+    <div style="font-size:19px;font-weight:bold;line-height:1.3;margin:20px 0 6px">🌱 {{esperanza_titulo}}</div>
+    <div style="font-size:16px;line-height:1.6">{{esperanza_texto}}</div>
+    <!--si:esperanza_url--><div style="font-size:13px;margin-top:6px;color:#3f5078">Fuente: <a href="{{esperanza_url}}" style="color:#0b3cb4">{{esperanza_fuente}}</a></div><!--/si:esperanza_url-->
+    <!--/si:esperanza_titulo-->
+  </td></tr>
+
+  <!-- Nos vemos en el río -->
+  <tr><td style="padding:26px 32px 0" class="px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0b3cb4;border-radius:14px"><tr><td style="padding:20px 22px;color:#ffffff">
+      <div style="font-size:13px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#00e2c0;margin-bottom:6px">Nos vemos en el río</div>
+      <div style="font-size:22px;font-weight:bold;line-height:1.25">{{jornada_fecha}}</div>
+      <div style="font-size:16px;line-height:1.5;margin-top:4px">{{jornada_hora}} · {{jornada_lugar}}</div>
+      <!--si:jornada_llevar--><div style="font-size:15px;line-height:1.5;margin-top:8px;color:#d9e4ff">{{jornada_llevar}}</div><!--/si:jornada_llevar-->
+    </td></tr></table>
+  </td></tr>
+
+  <!-- El río dice -->
+  <!--si:rio_dice-->
+  <tr><td style="padding:26px 32px 0" class="px">
+    <div style="border-left:5px solid #ffd23f;padding:4px 0 4px 16px;font-size:17px;line-height:1.6;font-style:italic">
+      <b style="font-style:normal;color:#0b3cb4">El río dice…</b><br>{{rio_dice}}
+    </div>
+  </td></tr>
+  <!--/si:rio_dice-->
+
+  <!-- In English -->
+  <!--si:ingles-->
+  <tr><td style="padding:22px 32px 0;font-size:14px;line-height:1.55;color:#3f5078" class="px" lang="en">
+    <b>In English:</b> {{ingles}}
+  </td></tr>
+  <!--/si:ingles-->
+
+  <!-- Pie -->
+  <tr><td style="padding:26px 32px 28px;font-size:13px;line-height:1.6;color:#3f5078" class="px">
+    <div style="border-top:1px solid #d5e2f7;padding-top:16px">
+      <!--si:email-->¿Algo que contarnos? Responde a este correo: lo leemos.<br><!--/si:email-->
+      <a href="https://www.instagram.com/riovivo.sanjuan/" style="color:#0b3cb4">Instagram @riovivo.sanjuan</a> · <a href="https://riovivosanjuan.org" style="color:#0b3cb4">riovivosanjuan.org</a><br>
+      Río Vivo San Juan · Vive Río San Juan, A.C. · Tequisquiapan y San Juan del Río, Querétaro, México.<br>
+      <!--si:email-->Recibes este correo porque pediste el boletín. <a href="{{baja_url}}" style="color:#3f5078">Darte de baja</a> · <!--/si:email--><a href="https://riovivosanjuan.org/privacidad.html" style="color:#3f5078">Aviso de privacidad</a>
+    </div>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

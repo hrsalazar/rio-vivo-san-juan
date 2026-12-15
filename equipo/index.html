@@ -35,6 +35,7 @@
     <img src="../img/logo.png" alt="" width="44" height="44">
     <h1>Borradores</h1>
     <label class="who">Tu nombre <input id="who" type="text" maxlength="30" placeholder="para el historial"></label>
+    <button class="btn btn-ghost" type="button" id="news-btn" hidden>Boletín</button>
     <button class="btn btn-ghost" type="button" id="stories-btn" hidden>Serie</button>
     <button class="btn btn-ghost" type="button" id="voices-btn" hidden>Voces</button>
     <button class="btn btn-ghost" type="button" id="learn-btn">Aprendizaje</button>
@@ -44,6 +45,7 @@
   <p class="banner" id="banner" hidden></p>
   <p class="banner vbanner" id="voices-banner" hidden><span>🎙️ Escucha y vota: ¿cuál será la voz de nuestros Reels?</span> <button class="btn" type="button" id="voices-go">Escuchar y votar</button></p>
   <p class="banner vbanner" id="stories-banner" hidden><span>📺 Serie «¿Y si sí?»: mira los tres tráileres y elige la historia.</span> <button class="btn" type="button" id="stories-go">Ver y votar</button></p>
+  <p class="banner vbanner" id="news-banner" hidden><span id="news-banner-t">💌 Boletín del mes: léelo, corrígelo y apruébalo.</span> <button class="btn" type="button" id="news-go">Abrir el boletín</button></p>
   <nav class="filters" id="filters" aria-label="Filtrar por estado"></nav>
   <section class="grid" id="grid" aria-live="polite"></section>
   <p class="fine wrap">Las horas son de Querétaro. Lo aprobado se publica solo, a su hora, desde la cola de publicación. Lo rechazado o en espera no se publica.</p>
@@ -111,6 +113,52 @@
       <p class="msg" id="stories-msg" role="status"></p>
     </section>
     <section class="lcard" id="stories-results" hidden></section>
+  </div>
+</div>
+<!-- Boletín -->
+<div id="news" class="learn" hidden>
+  <header class="top">
+    <button class="btn btn-ghost" type="button" id="news-back">← Volver</button>
+    <h1>Boletín</h1>
+    <label class="who" for="news-pick" id="news-pick-l" hidden>Número <select id="news-pick"></select></label>
+    <span class="badge" id="news-badge"></span>
+  </header>
+  <div class="news-grid">
+    <section class="news-view" aria-label="Vista previa">
+      <div class="seg" role="group" aria-label="Ver como">
+        <button class="btn btn-ghost" type="button" id="news-movil" aria-pressed="true">Teléfono</button>
+        <button class="btn btn-ghost" type="button" id="news-compu" aria-pressed="false">Computadora</button>
+      </div>
+      <p class="fine" id="news-inbox"></p>
+      <div class="news-frame-wrap"><iframe id="news-frame" title="Vista previa del boletín" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+      <p class="fine" id="news-size"></p>
+    </section>
+    <section class="form">
+      <p class="banner" id="news-prueba" hidden>Número de prueba: sirve para practicar. Aunque tenga dos aprobaciones, no se envía ni se publica.</p>
+      <p class="fine">Cómo funciona: corrige el texto, guarda y aprueba. Hacen falta <b>dos personas distintas</b>. Si alguien cambia algo después, las aprobaciones se borran y hay que volver a aprobar.</p>
+      <div id="news-fields"></div>
+      <details>
+        <summary>Notas y fuentes</summary>
+        <p class="notes" id="news-notes"></p>
+      </details>
+      <h2>Aprobaciones</h2>
+      <ul class="history" id="news-approvals"></ul>
+      <h2>Comentarios</h2>
+      <ol class="comments" id="news-comments"></ol>
+      <label for="news-comment" class="sr">Agregar comentario</label>
+      <textarea id="news-comment" rows="3" placeholder="Escribe un comentario o pide un cambio"></textarea>
+      <label for="news-who">Tu nombre</label>
+      <input id="news-who" type="text" maxlength="30" autocomplete="off">
+      <div class="actions">
+        <button class="btn" type="button" id="news-approve">Aprobar</button>
+        <button class="btn btn-ghost" type="button" id="news-save">Guardar cambios</button>
+      </div>
+      <p class="msg" id="news-msg" role="status"></p>
+      <details>
+        <summary>Historial</summary>
+        <ol class="history" id="news-history"></ol>
+      </details>
+    </section>
   </div>
 </div>
 <!-- Detalle -->
