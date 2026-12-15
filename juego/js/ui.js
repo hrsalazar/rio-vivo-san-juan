@@ -1,5 +1,7 @@
 // La voz del río (escrita), las fichas con datos, el sonido y el pase. Igual en las dos versiones.
 import { apodo, codificar, decodificar, FRASES } from "./enlace.js";
+import { cuenta } from "./cuenta.js";
+export { cuenta };
 const gsap = window.gsap, Howl = window.Howl, Howler = window.Howler;
 export const $ = (s) => document.querySelector(s);
 export const nodo = (etiqueta, props = {}, ...hijos) => {
@@ -142,13 +144,15 @@ export const sonido = {
 
 // ---- lo que llegó en el enlace
 export function llegada(juego) {
-  const r = decodificar(location.hash.slice(1));
-  return r && r.juego === juego ? r : null;
+  const r = decodificar(location.hash.slice(1)), ok = r && r.juego === juego;
+  cuenta(juego, "abre"); if (ok) cuenta(juego, "llega");
+  return ok ? r : null;
 }
 
 // ---- pasar el río
 export function pasar({ juego, valores, personas, rio, tramos, foto, resumen, repetir }) {
   let quien = (Math.random() * 256) | 0, frase = 0, enlace = "";
+  cuenta(juego, "termina");
   const titulo = nodo("h2", { textContent: "Pásale el río a alguien", tabIndex: -1 });
   titulo.dataset.foco = "1";
   const nombre = nodo("b"), aviso = nodo("p", { className: "aviso" });
@@ -168,13 +172,13 @@ export function pasar({ juego, valores, personas, rio, tramos, foto, resumen, re
     frases.append(nodo("label", {}, r, nodo("span", { textContent: t })));
   });
   const copiar = async () => {
-    try { await navigator.clipboard.writeText(enlace); aviso.textContent = "Enlace copiado. Pégalo en un mensaje."; }
-    catch { aviso.replaceChildren("Copia este enlace: ", nodo("input", { readOnly: true, value: enlace, onfocus() { this.select(); } })); }
+    try { await navigator.clipboard.writeText(enlace); aviso.textContent = "Enlace copiado. Pégalo en un mensaje."; cuenta(juego, "pasa"); }
+    catch { aviso.replaceChildren("Copia este enlace: ", nodo("input", { readOnly: true, value: enlace, onfocus() { this.select(); }, oncopy() { cuenta(juego, "pasa"); } })); }
   };
   const manda = nodo("button", { type: "button", className: "principal", textContent: "Pasar el río" });
   manda.onclick = async () => {
     if (!navigator.share) return copiar();
-    try { await navigator.share({ title: "Yo soy Río", text: `${apodo(quien)} te manda el río. «${FRASES[frase]}»`, url: enlace }); aviso.textContent = "¡Ya va río abajo!"; }
+    try { await navigator.share({ title: "Yo soy Río", text: `${apodo(quien)} te manda el río. «${FRASES[frase]}»`, url: enlace }); aviso.textContent = "¡Ya va río abajo!"; cuenta(juego, "pasa"); }
     catch (e) { if (e.name !== "AbortError") copiar(); }
   };
   const copia = nodo("button", { type: "button", className: "suave", textContent: "Copiar enlace" });

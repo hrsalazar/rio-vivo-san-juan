@@ -1,0 +1,15 @@
+# El contador anónimo del juego, en un plan gratuito de Cloudflare Workers con una base D1.
+name = "rio-cuenta"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+# sin registros de cada visita: solo existen los totales
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rio-cuenta"
+database_id = "db0f7d4d-5fa4-44e3-8568-9398fb95d026" # creada el 15 dic 2026, en Norteamérica (oeste)

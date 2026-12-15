@@ -4,7 +4,7 @@ import { ALTO, centro, medio } from "./agua.js";
 import * as Arte from "./arte.js";
 import { crearEscena, Cardumen, calma } from "./escena.js";
 import { MAX_TRAMOS } from "./enlace.js";
-import { $, nodo, dice, calla, ficha, adivina, cierraFicha, abierta, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar } from "./ui.js";
+import { $, nodo, dice, calla, ficha, adivina, cierraFicha, abierta, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar, cuenta } from "./ui.js";
 const gsap = window.gsap;
 
 const NOMBRES = { arbol: "Ahue\u00adhuete", piedra: "Piedras", humedal: "Humedal", planta: "Tratar agua", botella: "Botella", huerto: "Tu huerto" };
@@ -195,7 +195,7 @@ for (const ev of ["pointerup", "pointercancel", "pointerleave"]) lienzo.addEvent
 $("#empezar").onclick = () => { const p = { x: centro(820), y: 820 }; agua.onda(p.x, p.y, 1.3); empieza(p); };
 
 function empieza(p) {
-  esc.despertar(p.x, p.y);
+  cuenta("a", "juega"); esc.despertar(p.x, p.y);
   $("#portada").classList.add("fuera");
   setTimeout(() => $("#portada").remove(), 900);
   sonido.nota();
@@ -219,7 +219,7 @@ function pideArbol() {
   else { pide("Toca el árbol para elegirlo."); mano.toca(() => { const r = botones.arbol.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.2 }; }, true); }
 }
 function terminaGuia() {
-  mano.quita(); sabeJugar("a", true); pide("¡Echó raíces! Da sombra y vida.");
+  mano.quita(); sabeJugar("a", true); cuenta("a", "aprende"); pide("¡Echó raíces! Da sombra y vida.");
   elegida = null; paso = 3; pintaBandeja(); pintaLugares();
   setTimeout(() => { guia(0); ultimaAccion = esc.t; dice(`Te quedan ${quedan()} gotas. Cada cosa que pones gasta algunas. ¡Haz que vuelva la garza!`, 7); }, calma ? 1500 : 2600);
   return true;

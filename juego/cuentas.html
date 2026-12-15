@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://rio-cuenta.riovivosanjuan.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Cómo van los tres juegos</title>
+<link rel="icon" href="../img/logo.png">
+<link rel="stylesheet" href="juego.css">
+</head>
+<body class="cuentas">
+<main>
+  <h1>Cómo van los tres juegos</h1>
+  <p>Solo totales anónimos: cada número es una pestaña del navegador, no una persona con nombre.</p>
+  <p><label>Desde <select id="desde"><option value="">el principio</option><option value="7">hace 7 días</option><option value="30">hace 30 días</option></select></label></p>
+  <div id="tabla" role="region" aria-live="polite"><p>Cargando…</p></div>
+  <p class="nota">Con menos de 30 partidas por juego, las diferencias pueden ser suerte. Para saber por qué, sigue sirviendo preguntar a quienes juegan.</p>
+</main>
+<script type="module" src="js/cuentas.js"></script>
+</body>
+</html>

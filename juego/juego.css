@@ -175,3 +175,15 @@ input[type=radio] { width: 20px; height: 20px; accent-color: #008f79; flex: none
   .pieza { font-size: .66rem; }
 }
 @media (max-height: 560px) { .pieza { min-height: 60px; } .pieza img { height: 28px; } .sobre { max-width: 420px; } }
+
+/* ---- la página que compara los tres juegos */
+.cuentas { height: auto; min-height: 100%; overflow: auto; background: var(--azul); color: #fff; }
+.cuentas main { position: static; user-select: auto; -webkit-user-select: auto; }
+.cuentas main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+.cuentas table { width: 100%; border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.cuentas th, .cuentas td { padding: 10px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.18); text-align: left; vertical-align: top; }
+.cuentas td { font-size: 1.25rem; font-weight: 700; }
+.cuentas td small { display: block; font-size: 0.8rem; font-weight: 400; opacity: 0.85; }
+.cuentas tbody th { font-weight: 400; }
+.cuentas .nota { opacity: 0.85; font-size: 0.95rem; }
+.cuentas select { font: inherit; padding: 4px 8px; border-radius: 8px; }

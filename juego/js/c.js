@@ -3,7 +3,7 @@ import { Partida, NIVELES, DT, SALIDA, VECINO } from "./cauce.js";
 import { Valle } from "./valle.js";
 import * as Arte from "./arte.js";
 import { calidadAuto, calma } from "./escena.js";
-import { $, nodo, dice, calla, ficha, cierraFicha, adivina, cargaDatos, sonido, llegada, pasar, abierta, portada, mano, sabeJugar } from "./ui.js";
+import { $, nodo, dice, calla, ficha, cierraFicha, adivina, cargaDatos, sonido, llegada, pasar, abierta, portada, mano, sabeJugar, cuenta } from "./ui.js";
 const PIXI = window.PIXI, gsap = window.gsap;
 
 const recibido = llegada("c");
@@ -95,6 +95,7 @@ function pideTarea() {
   if (i === tarea) return;
   const antes = tarea; tarea = i; quitaGuia(); mano.quita(); flecha?.destroy(); flecha = null;
   if (antes >= 0) { // celebra lo logrado y luego pide lo que sigue
+    if (n === 0 && antes === 0) cuenta("c", "aprende"); // hizo su primer cauce
     $("#haz").textContent = "¡Listo!"; $("#tarea").classList.add("bien"); sonido.nota(); celebra = esc.t + 1.2;
   } else muestraTarea();
 }
@@ -246,7 +247,7 @@ app.ticker.add((tk) => {
 document.addEventListener("visibilitychange", () => { if (document.hidden) app.ticker.stop(); else app.ticker.start(); });
 
 // ---- portada y controles
-function empieza() { if (empezado) return; empezado = true; sonido.nota(); $("#portada").classList.add("fuera"); lienzo.focus({ preventScroll: true }); setTimeout(() => $("#portada").remove(), 900); comienza(); }
+function empieza() { if (empezado) return; empezado = true; cuenta("c", "juega"); sonido.nota(); $("#portada").classList.add("fuera"); lienzo.focus({ preventScroll: true }); setTimeout(() => $("#portada").remove(), 900); comienza(); }
 $("#empezar").onclick = empieza;
 $("#deshacer").onclick = () => { if (!jugando || abierta()) return; monta(n); comienza(); };
 portada(recibido);

@@ -3,7 +3,7 @@ import * as R from "./rio.js";
 import { ALTO, centro, medio } from "./agua.js";
 import * as Arte from "./arte.js";
 import { crearEscena, Cardumen, calma } from "./escena.js";
-import { $, nodo, dice, calla, adivina, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar } from "./ui.js";
+import { $, nodo, dice, calla, adivina, cargaDatos, sonido, llegada, pasar, portada, pide, mano, sabeJugar, cuenta } from "./ui.js";
 const gsap = window.gsap;
 
 const FILAS = 40, COLS = 9, LARGO = 14400, YG = 1130, Y0 = ALTO - YG, META = 0.5; // YG: dónde se ve la gota (0 = horizonte, 1600 = cerca)
@@ -84,7 +84,7 @@ function despierta(c, t) {
     Object.assign(p, { x: c.x, y, activo: true, vx: 0, vy: -200 }); p.s.alpha = 0.95; p.s.rotation = c.s.rotation; c.s.visible = false;
   }
   $("#cuenta").textContent = despiertos;
-  if (paso === 2) { paso = 3; sabeJugar("b", true); pide("¡Despertó! Pasa también junto a los árboles secos."); gsap.delayedCall(3.2, () => { paso = 0; document.body.classList.remove("guia"); }); }
+  if (paso === 2) { paso = 3; sabeJugar("b", true); cuenta("b", "aprende"); pide("¡Despertó! Pasa también junto a los árboles secos."); gsap.delayedCall(3.2, () => { paso = 0; document.body.classList.remove("guia"); }); }
 }
 function mancha(t) {
   sucia = 1; golpes++;
@@ -176,7 +176,7 @@ addEventListener("keyup", (e) => { tecla[e.key] = false; });
 $("#empezar").onclick = () => { agua.onda(gota.x, YG, 1.3); empieza({ x: gota.x, y: YG }); };
 function empieza(p) {
   if (esc.despierto) return;
-  esc.despertar(p.x, p.y); sonido.nota();
+  cuenta("b", "juega"); esc.despertar(p.x, p.y); sonido.nota();
   $("#portada").classList.add("fuera"); setTimeout(() => $("#portada").remove(), 900);
   esc.chispas(Arte.luz(), p.x, p.y, { n: 18, color: 0x9ffff0, radio: 240, tam: 0.22, dur: 1.6 });
   setTimeout(() => {
