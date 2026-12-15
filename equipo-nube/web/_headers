@@ -1,0 +1,6 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://riovivosanjuan.org; media-src 'self' https://storage.googleapis.com/eleven-public-prod/ https://api.us.elevenlabs.io/v1/voices/; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'

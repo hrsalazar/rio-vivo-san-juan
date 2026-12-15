@@ -1,0 +1,14 @@
+{
+  "name": "rvsj-equipo",
+  "private": true,
+  "type": "module",
+  "description": "P\u00c3\u00a1gina del equipo de R\u00c3\u00ado Vivo San Juan: Worker + R2 + D1 detr\u00c3\u00a1s de Cloudflare Access",
+  "scripts": {
+    "test": "node --test \"pruebas/*.test.mjs\" && python -I -m unittest discover -s pruebas -p \"test_*.py\"",
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
