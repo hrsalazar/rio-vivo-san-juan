@@ -92,15 +92,35 @@ A post can also be a Reel. Its `post.json` uses `"type": "reel"`, `"video": "vid
 
 Reels are made from a carousel's slides plus a short narration script, using `estrategia/plantillas/video.py` (private). The narration comes first, from `voz_eleven.py` (ElevenLabs), with one of the team's three voices named in the Reel's `"voice"` field. Without a narration the video isn't made. It needs `ffmpeg` and an ElevenLabs key.
 
-### Team review page: riovivosanjuan.org/equipo
-The team reviews drafts at **riovivosanjuan.org/equipo** with one shared password. There are no user accounts and no database.
-- **What they can do:** see the slides (or watch the Reel and read its narration script) and caption; edit the caption, publish time, alt text and Collab accounts; comment; and **Approve**, put **On hold**, or **Reject**.
-- **Approve** writes the post straight into `posts/`, and it publishes itself at its time. **On hold** or **Reject** on an approved post removes it from the queue. Posts already published can't be changed.
-- **How it stays private:** everything under `equipo/datos/` is encrypted (AES-256-GCM, key from the password with PBKDF2, 600,000 rounds). Without the password the files are unreadable. The page also holds an encrypted GitHub key, limited to this repository's contents, which it uses to save decisions. **Anyone with the password can approve posts,** so use a long passphrase and change it if someone leaves.
-- **Set up or change the password / GitHub key:** `python estrategia/plantillas/equipo.py configurar` (key only: `… equipo.py llave`). Run it yourself; it asks without showing what you type.
-- **Publish new drafts to the page:** `python estrategia/plantillas/equipo.py construir`, then commit and push `equipo/`.
-- **See and pull back the team's decisions:** `git pull`, then `… equipo.py estado` and `… equipo.py sincronizar`.
-- **Fine-grained GitHub key:** github.com/settings/personal-access-tokens/new → only this repository → *Contents: Read and write*. Set the longest expiry allowed; when it expires the page says so and you rerun `equipo.py llave`.
+### Team review page: equipo.riovivosanjuan.org
+The team reviews drafts at **equipo.riovivosanjuan.org**. Each person signs in with their own email (a code arrives by email; there are no passwords), and has a role. The old shared-password page at `riovivosanjuan.org/equipo` is retired.
+- **Roles:** *Lectura* (sees), *Revisión* (comments, edits captions and newsletter text, votes), *Especialista* (comments and marks facts as checked), *Coordinación* (everything: approves, schedules, invites and removes people). A person can have more than one.
+- **What the page does:** see the slides (or watch the Reel and read its script) and caption; edit caption, alt text, time and Collab accounts (per role); comment; **Approve** ("Aprobar y programar"), **On hold** ("En espera") or **Reject** ("Rechazar"); vote on the voices and on the series story; read the learning report; review the monthly newsletter (two different people must approve it); and, for coordination, manage people.
+- **Approve** starts a GitHub Action (`equipo-aprobar.yml`) that writes the post into `posts/` (or the newsletter into `boletin/<month>/`) with the same `post.json` as always, then the publishing clock takes it from there. It takes about a minute; the page shows "Actualizando…" meanwhile. **On hold** or **Reject** removes an approved post from the queue. Posts already published can't be changed.
+- **Who did what:** every action is recorded with the person and the time (Coordinación sees it under *Personas*). Names and emails are never written to the public repository.
+- **How it stays private:** the page, the drafts and the people list sit behind Cloudflare Access; the images and videos are in a private R2 bucket; decisions and comments are in a D1 database. The GitHub key lives only on the server and can only start the approval Action; it is not in any file the browser receives. A removed person loses access at once.
+- **Set it up, change the keys, invite people, move the domain:** `equipo-nube/SETUP.md` (step by step).
+- **Publish new drafts to the page:** `python estrategia/plantillas/equipo.py nube-subir` (uploads only what changed). Votes: `nube-voces` / `nube-historias`; results: `nube-estado`, `nube-votos-serie`, `nube-sincronizar`.
+
+#### Guía para el equipo (en español)
+**Cómo entrar**
+1. Abre **equipo.riovivosanjuan.org**.
+2. Escribe tu correo (el mismo con el que te invitaron) y toca *Enviar código*.
+3. Te llega un código de 6 números. Escríbelo y listo. La sesión dura 7 días en ese dispositivo.
+- **¿No te llega el código?** Revisa *spam* o *Promociones*, espera un minuto y pide otro. Usa exactamente el correo con el que te invitaron. Si sigue sin llegar, escríbele a coordinación: puede que tu correo esté escrito distinto en la lista.
+- Para salir, toca **Salir** (arriba a la derecha).
+
+**Qué puedo hacer según mi rol**
+- **Lectura:** ver los borradores, comentarios y resultados. No cambia nada.
+- **Revisión:** además, comentar, corregir textos (descripción, texto alternativo, boletín) y votar.
+- **Especialista:** comentar y tocar **Marcar los datos como revisados** cuando verificaste las cifras, fechas, nombres y fuentes. Si alguien cambia el texto después, la marca se quita y hay que revisar de nuevo.
+- **Coordinación:** además, poner fecha y hora, agregar cuentas Collab, **Aprobar y programar**, **En espera** o **Rechazar**, aprobar el boletín, y en **Personas** invitar o quitar gente.
+
+**Cosas útiles**
+- Si ves *Datos sin revisar*, nadie con rol de especialista ha marcado ese borrador. Coordinación puede aprobar igual, pero la página avisa.
+- Un borrador aprobado aparece como *Actualizando…* un minuto y luego como *Aprobado*. Si dice *Error al actualizar el sitio*, avisa a quien administra la página.
+- El **boletín** lo aprueban dos personas distintas. Si alguien cambia algo después de una aprobación, las aprobaciones se borran.
+- Las horas son de Querétaro.
 
 ## Brand
 

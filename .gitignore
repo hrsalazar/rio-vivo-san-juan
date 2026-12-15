@@ -5,3 +5,12 @@ __pycache__/
 Thumbs.db
 .env
 estrategia/
+
+# Equipo en la nube (Cloudflare)
+equipo-nube/node_modules/
+equipo-nube/.wrangler/
+equipo-nube/.dev.vars
+
+# Sesiones de Claude (nunca se suben)
+.claude/
+.wrangler/

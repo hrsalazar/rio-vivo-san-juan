@@ -1,0 +1,76 @@
+# La página del equipo (equipo.riovivosanjuan.org) enciende este flujo cuando alguien de coordinación aprueba una publicación,
+# la pone en espera o la rechaza. Escribe (o quita) la carpeta en posts/ y avisa al reloj de publicación.
+# También escribe o quita boletin/<mes>/ cuando dos personas aprueban un número del boletín.
+# La llave de GitHub de la página solo tiene permiso de encender este flujo; lo que hace está aquí, en el repositorio.
+# Hace falta en Settings → Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (llave de solo lectura del almacén de borradores).
+
+name: Equipo ← aprobar publicación
+
+on:
+  workflow_dispatch:
+    inputs:
+      carga:
+        description: "Datos de la aprobación (JSON). Los pone la página del equipo."
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: equipo-posts
+  cancel-in-progress: false
+
+jobs:
+  aprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        if: startsWith(fromJSON(inputs.carga).op, 'boletin')
+        with:
+          node-version: "22"
+
+      - name: Escribir o quitar boletin/<mes>/
+        if: startsWith(fromJSON(inputs.carga).op, 'boletin')
+        env:
+          CARGA: ${{ inputs.carga }}
+        run: node scripts/equipo_boletin.mjs --mensaje "$RUNNER_TEMP/mensaje.txt"
+
+      - name: Escribir o quitar la carpeta en posts/
+        if: ${{ !startsWith(fromJSON(inputs.carga).op, 'boletin') }}
+        env:
+          CARGA: ${{ inputs.carga }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python scripts/equipo_aprobar.py --mensaje "$RUNNER_TEMP/mensaje.txt"
+
+      - name: Guardar en el repositorio
+        run: |
+          if [ -z "$(git status --porcelain -- posts boletin)" ]; then echo "Sin cambios."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A posts boletin
+          git commit -F "$RUNNER_TEMP/mensaje.txt"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          echo "No se pudo guardar."; exit 1
+
+      # Lo que sube un flujo con el token del repositorio no enciende otros flujos; por eso se enciende el reloj aquí.
+      - name: Avisar al reloj de publicación
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run reloj.yml --ref main
