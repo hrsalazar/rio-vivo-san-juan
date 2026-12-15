@@ -20,7 +20,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null;
+  let KEY = null, TOKEN = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null, HIST = null, volverA = "#app";
   const imgCache = new Map(); // folder -> [{url, bytes}]
 
   /* ---------- cifrado ---------- */
@@ -124,7 +124,7 @@
     return m ? `${+m[3]} ${MESES[+m[2] - 1]} ${m[1]} · ${m[4]}:${m[5]}` : "Sin fecha";
   }
   const nowQro = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 16); // Querétaro, UTC-6 todo el año
-  const titleOf = (d) => (val(d, "caption") || d.id).split("\n")[0].slice(0, 90);
+  const titleOf = (d) => d.titulo || (val(d, "caption") || d.id).split("\n")[0].slice(0, 90);
   async function images(d) {
     if (imgCache.has(d.folder)) return imgCache.get(d.folder);
     const list = await Promise.all(Array.from({ length: d.n }, async (_, i) => {
@@ -185,8 +185,11 @@
     INDEX = JSON.parse(td.decode(await getBin("indice.bin"))).drafts;
     try { VOCES = JSON.parse(td.decode(await getBin("voces.bin"))); } catch { VOCES = null; }
     $("#voices-btn").hidden = $("#voices-banner").hidden = !VOCES;
+    try { HIST = JSON.parse(td.decode(await getBin("historias.bin"))); } catch { HIST = null; }
+    $("#stories-btn").hidden = $("#stories-banner").hidden = !HIST;
     await refresh();
     if (VOCES && location.hash === "#voces") openVoices();
+    if (HIST && location.hash === "#historias") openStories();
   }
   $("#who").addEventListener("change", (e) => localStorage.setItem("rvsj-nombre", e.target.value.trim()));
   const quien = () => $("#who").value.trim() || "Alguien del equipo";
@@ -410,10 +413,97 @@
     $("#voices").hidden = true; $("#app").hidden = false;
   });
 
+  /* ---------- serie ¿Y si sí? ---------- */
+  // Votación de la historia de la serie. Una historia por persona; los votos viven en decisiones.bin (DEC.serie.votos).
+  const votosSerie = () => (DEC.serie && DEC.serie.votos) || [];
+  const miVotoSerie = (n) => votosSerie().find((v) => mismo(v.quien, n));
+  let elegida = "";
+  const draftDe = (id) => INDEX.find((d) => d.id === id);
+  function smsg(t, cls) { const m = $("#stories-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  function pintaElegida() {
+    const h = HIST.historias.find((x) => x.id === elegida);
+    $("#stories-picked").textContent = h ? `Elegiste: ${h.n}. ${h.titulo}` : "Todavía no eliges una historia.";
+    document.querySelectorAll("#stories-body input").forEach((i) => { i.checked = i.value === elegida; });
+    $("#stories-save").disabled = !TOKEN || !elegida;
+  }
+  function resultadosSerie() {
+    const s = $("#stories-results"), listo = !!miVotoSerie($("#stories-who").value);
+    s.hidden = !listo; s.textContent = "";
+    if (!listo) return;
+    const vs = votosSerie();
+    s.append(el("h2", null, "Cómo va la votación"), el("p", "fine", `${vs.length} ${vs.length === 1 ? "persona ha votado" : "personas han votado"}. Puedes cambiar tu voto: guárdalo otra vez con el mismo nombre.`));
+    const ol = el("ol", "lposts");
+    HIST.historias.map((h) => ({ h, q: vs.filter((v) => v.historia === h.id) })).sort((a, b) => b.q.length - a.q.length || a.h.n - b.h.n)
+      .forEach(({ h, q }) => { const li = el("li"); li.append(el("b", null, `${h.n}. ${h.titulo}: ${q.length} `), el("span", "fine", q.map((x) => x.quien).join(", "))); ol.append(li); });
+    s.append(ol);
+    const notas = vs.filter((x) => x.comentario);
+    if (notas.length) { const ul = el("ul", "lposts"); notas.forEach((x) => { const li = el("li"); li.append(el("b", null, x.quien + ": "), el("span", null, x.comentario)); ul.append(li); }); s.append(el("h3", null, "Comentarios"), ul); }
+  }
+  function openStories() {
+    document.querySelectorAll("#app, #detail, #voices, #learn").forEach((x) => { x.hidden = true; });
+    $("#stories").hidden = false; window.scrollTo(0, 0);
+    $("#stories-until").textContent = HIST.hasta ? `Vota a más tardar el ${HIST.hasta}.` : "";
+    const ul = $("#stories-body"); ul.textContent = "";
+    HIST.historias.forEach((h) => {
+      const d = draftDe(h.id), li = el("li"), lab = el("label", "vpick"), i = el("input");
+      li.append(el("h3", null, `${h.n}. ${h.titulo}`), el("p", "fine", `Narra: ${h.voz} (voz de IA)`), el("p", null, h.idea));
+      if (d) {
+        const v = el("video"); v.controls = true; v.playsInline = true; v.preload = "none"; v.setAttribute("aria-label", `Tráiler de ${h.titulo}`);
+        getBin(`${d.folder}/t.bin`).then((u) => { v.poster = URL.createObjectURL(new Blob([u], { type: "image/jpeg" })); }).catch(() => {});
+        let cargado = false;
+        v.addEventListener("play", async () => {
+          document.querySelectorAll("#stories-body video").forEach((o) => { if (o !== v) o.pause(); });
+          if (cargado) return;
+          cargado = true; v.pause();
+          try { v.src = (await video(d)).url; v.play().catch(() => {}); } catch (e) { cargado = false; li.append(el("p", "down", "No se pudo cargar el tráiler: " + e.message)); }
+        });
+        const b = el("button", "btn btn-ghost", "Leer el guion completo y las notas"); b.type = "button";
+        b.addEventListener("click", () => { v.pause(); volverA = "#stories"; openDetail(d); });
+        li.append(v, b);
+      } else li.append(el("p", "down", "Falta el tráiler de esta historia."));
+      i.type = "radio"; i.name = "historia"; i.value = h.id;
+      i.addEventListener("change", () => { elegida = h.id; smsg(""); pintaElegida(); });
+      lab.append(i, el("span", null, "Elijo esta historia"));
+      li.append(lab); ul.append(li);
+    });
+    if (!$("#stories-who").value) $("#stories-who").value = $("#who").value;
+    const mio = miVotoSerie($("#stories-who").value);
+    elegida = mio ? mio.historia : "";
+    $("#stories-note").value = mio ? mio.comentario || "" : "";
+    smsg(TOKEN ? "" : "Solo lectura: falta la llave de GitHub, así que no se pueden guardar votos.");
+    pintaElegida(); resultadosSerie();
+  }
+  async function votarSerie() {
+    const n = $("#stories-who").value.trim();
+    if (!n) { smsg("Escribe tu nombre para guardar tu voto.", "err"); $("#stories-who").focus(); return; }
+    const voto = { quien: n, historia: elegida, comentario: $("#stories-note").value.trim(), fecha: new Date().toISOString() };
+    $("#stories-save").disabled = true; smsg("Guardando…");
+    try {
+      await commit("Equipo: Vota por la historia de la serie", async () => {
+        DEC.serie = { ...(DEC.serie || {}), votos: [...votosSerie().filter((v) => !mismo(v.quien, n)), voto] };
+        return { files: [{ path: DEC_PATH, b64: b64e(await enc(te.encode(JSON.stringify(DEC)))) }], del: [] };
+      });
+      $("#who").value = n; localStorage.setItem("rvsj-nombre", n);
+      smsg("¡Gracias! Tu voto quedó guardado.", "ok");
+      resultadosSerie();
+    } catch (e) { smsg("No se guardó: " + e.message, "err"); }
+    pintaElegida();
+  }
+  $("#stories-btn").addEventListener("click", openStories);
+  $("#stories-go").addEventListener("click", openStories);
+  $("#stories-save").addEventListener("click", votarSerie);
+  $("#stories-who").addEventListener("change", () => { const mio = miVotoSerie($("#stories-who").value); if (mio) { elegida = mio.historia; $("#stories-note").value = mio.comentario || ""; } pintaElegida(); resultadosSerie(); });
+  $("#stories-back").addEventListener("click", () => {
+    document.querySelectorAll("#stories-body video").forEach((v) => v.pause());
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    $("#stories").hidden = true; $("#app").hidden = false; volverA = "#app";
+  });
+
   /* ---------- lista ---------- */
   function renderList() {
-    const counts = { todos: INDEX.length };
-    INDEX.forEach((d) => { const e = estado(d); counts[e] = (counts[e] || 0) + 1; });
+    const LISTA = INDEX.filter((d) => !d.propuesta);  // las propuestas de serie se ven en su propia sección
+    const counts = { todos: LISTA.length };
+    LISTA.forEach((d) => { const e = estado(d); counts[e] = (counts[e] || 0) + 1; });
     const f = $("#filters"); f.textContent = "";
     for (const k of ["todos", "pendiente", "aprobado", "en_espera", "rechazado", "publicado", "error"]) {
       if (k !== "todos" && !counts[k]) continue;
@@ -423,7 +513,7 @@
       f.append(b);
     }
     const g = $("#grid"); g.textContent = "";
-    INDEX.filter((d) => filtro === "todos" || estado(d) === filtro)
+    LISTA.filter((d) => filtro === "todos" || estado(d) === filtro)
       .sort((a, b) => (val(a, "publish_at") || "").localeCompare(val(b, "publish_at") || ""))
       .forEach((d) => {
         const card = el("button", "card"); card.type = "button";
@@ -444,7 +534,7 @@
   /* ---------- detalle ---------- */
   async function openDetail(d) {
     cur = d;
-    $("#app").hidden = true; $("#detail").hidden = false; scrollTo(0, 0);
+    $("#app").hidden = true; $("#stories").hidden = true; $("#detail").hidden = false; scrollTo(0, 0);
     $("#d-msg").textContent = ""; $("#f-comment").value = "";
     fillDetail();
     const box = $("#slides"); box.textContent = "";
@@ -481,6 +571,15 @@
       ta.dataset.i = i; lab.htmlFor = ta.id = `alt-${i}`; alt.append(lab, ta);
     }
     $("#d-notes").textContent = d.notes || "Sin notas.";
+    const prop = !!d.propuesta, ep = d.episodio;
+    $("#d-propuesta").hidden = !prop;
+    $("#ep-box").hidden = !ep;
+    $("#d-ep").textContent = "";
+    if (ep) {
+      $("#d-ep-ficha").textContent = [ep.titulo, ep.ficha].filter(Boolean).join(" · ");
+      (ep.filas || []).forEach((r) => { const tr = el("tr"); tr.append(el("td", null, r.t), el("td", null, r.vemos), el("td", null, r.voz || "—")); $("#d-ep").append(tr); });
+      $("#d-ep-notas").textContent = ep.notas || "";
+    }
     $("#alt-box").hidden = isReel(d);
     $("#guion-box").hidden = !isReel(d);
     const gl = $("#d-guion"); gl.textContent = "";
@@ -494,6 +593,10 @@
     const locked = !TOKEN || e === "publicado";
     ["#a-approve", "#a-save", "#a-hold", "#a-reject"].forEach((q) => { $(q).disabled = locked; });
     ["#f-when", "#f-caption", "#f-collab"].forEach((q) => { $(q).disabled = e === "publicado"; });
+    // una propuesta de serie no se aprueba ni se programa: solo se comenta
+    ["#a-approve", "#a-hold", "#a-reject"].forEach((q) => { $(q).hidden = prop; });
+    ["#d-badge", "#f-when", 'label[for="f-when"]'].forEach((q) => { $(q).hidden = prop; });
+    ["#f-when", "#f-collab"].forEach((q) => { $(q).disabled = $(q).disabled || prop; });
     $("#a-approve").textContent = e === "aprobado" ? "Guardar y mantener aprobado" : "Aprobar y programar";
     if (e === "publicado") msg("Esta publicación ya salió en Instagram: ya no se puede cambiar desde aquí.", "");
     else if (!TOKEN) msg("Solo lectura: falta la llave de GitHub.", "");
@@ -512,7 +615,11 @@
   }
   $("#f-caption").addEventListener("input", count);
   $("#f-restore").addEventListener("click", () => { $("#f-caption").value = cur.caption; count(); });
-  $("#back").addEventListener("click", () => { $("#detail").hidden = true; $("#app").hidden = false; cur = null; renderList(); });
+  $("#back").addEventListener("click", () => {
+    $("#detail").hidden = true; cur = null;
+    if (volverA === "#stories" && HIST) { openStories(); return; }
+    $("#app").hidden = false; renderList();
+  });
 
   function updatePos() {
     const box = $("#slides"), n = box.children.length;
@@ -550,6 +657,7 @@
 
   async function act(kind) {
     const d = cur, f = readForm();
+    if (d.propuesta && !["guardar", "comentar"].includes(kind)) return;
     if (kind === "comentar" && !f.comment) return;
     // guardar algo ya aprobado cambia lo que se va a publicar: se revisa igual que al aprobar
     const enCola = ["aprobado", "error"].includes(estado(d));

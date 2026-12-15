@@ -35,6 +35,7 @@
     <img src="../img/logo.png" alt="" width="44" height="44">
     <h1>Borradores</h1>
     <label class="who">Tu nombre <input id="who" type="text" maxlength="30" placeholder="para el historial"></label>
+    <button class="btn btn-ghost" type="button" id="stories-btn" hidden>Serie</button>
     <button class="btn btn-ghost" type="button" id="voices-btn" hidden>Voces</button>
     <button class="btn btn-ghost" type="button" id="learn-btn">Aprendizaje</button>
     <button class="btn btn-ghost" type="button" id="refresh">Actualizar</button>
@@ -42,6 +43,7 @@
   </header>
   <p class="banner" id="banner" hidden></p>
   <p class="banner vbanner" id="voices-banner" hidden><span>🎙️ Escucha y vota: ¿cuál será la voz de nuestros Reels?</span> <button class="btn" type="button" id="voices-go">Escuchar y votar</button></p>
+  <p class="banner vbanner" id="stories-banner" hidden><span>📺 Serie «¿Y si sí?»: mira los tres tráileres y elige la historia.</span> <button class="btn" type="button" id="stories-go">Ver y votar</button></p>
   <nav class="filters" id="filters" aria-label="Filtrar por estado"></nav>
   <section class="grid" id="grid" aria-live="polite"></section>
   <p class="fine wrap">Las horas son de Querétaro. Lo aprobado se publica solo, a su hora, desde la cola de publicación. Lo rechazado o en espera no se publica.</p>
@@ -83,12 +85,41 @@
     <section class="lcard" id="voices-results" hidden></section>
   </div>
 </div>
+<!-- Serie ¿Y si sí?: votación de la historia -->
+<div id="stories" class="learn" hidden>
+  <header class="top">
+    <button class="btn btn-ghost" type="button" id="stories-back">← Volver</button>
+    <h1>Serie «¿Y si sí?»</h1>
+  </header>
+  <div class="wrap">
+    <section class="lcard">
+      <h2>¿Qué historia contamos?</h2>
+      <p>Una miniserie de 4 a 5 episodios, de 3 a 5 minutos cada uno, para nuestro canal de <b>YouTube</b>. De cada episodio saldrán cortes de menos de un minuto para Shorts, Reels, Facebook y WhatsApp, que invitan a ver el episodio completo. Sale cada semana desde el 22 de febrero, y el final llega el 22 de marzo, Día Mundial del Agua.</p>
+      <p><b>Cómo elegir:</b> mira el tráiler de cada historia; es una muestra en boceto: la serie se hará en miniatura hecha a mano con IA. Lee el guion completo del episodio 1 y piensa: ¿cuál compartirías con tu familia? ¿cuál hace sentir a la gente que sí se puede, y le dice qué hacer? Elige <b>una</b> y guarda tu voto.</p>
+      <p class="fine">Son propuestas: nada de esto se publica. Los datos de cada guion tienen fuente; lo que falta por confirmar viene en las notas.</p>
+      <p class="fine" id="stories-until"></p>
+    </section>
+    <ul class="vlist slist" id="stories-body"></ul>
+    <section class="lcard">
+      <h2>Tu voto</h2>
+      <p id="stories-picked"></p>
+      <label for="stories-who">Tu nombre</label>
+      <input id="stories-who" type="text" maxlength="30" autocomplete="off">
+      <label for="stories-note">Comentario (opcional)</label>
+      <textarea id="stories-note" rows="2" maxlength="500" placeholder="¿Por qué esa? ¿Qué le cambiarías?"></textarea>
+      <div class="actions"><button class="btn" type="button" id="stories-save">Guardar mi voto</button></div>
+      <p class="msg" id="stories-msg" role="status"></p>
+    </section>
+    <section class="lcard" id="stories-results" hidden></section>
+  </div>
+</div>
 <!-- Detalle -->
 <div id="detail" class="detail" hidden>
   <header class="top">
     <button class="btn btn-ghost" type="button" id="back">← Volver</button>
     <h1 id="d-title"></h1>
     <span class="badge" id="d-badge"></span>
+    <span class="badge b-propuesta" id="d-propuesta" hidden>Propuesta de serie, no se publica</span>
   </header>
   <div class="detail-grid">
     <section class="viewer" aria-label="Láminas">
@@ -110,6 +141,13 @@
       <textarea id="f-caption" rows="12"></textarea>
       <p class="counter" id="f-count"></p>
       <button class="link" type="button" id="f-restore">Volver al texto original</button>
+
+      <details id="ep-box" open hidden>
+        <summary>Guion completo del episodio 1 (YouTube)</summary>
+        <p class="fine" id="d-ep-ficha"></p>
+        <div class="ep-wrap"><table class="ep"><thead><tr><th>Tiempo</th><th>Lo que vemos</th><th>Voz</th></tr></thead><tbody id="d-ep"></tbody></table></div>
+        <p class="notes" id="d-ep-notas"></p>
+      </details>
 
       <details id="guion-box" open hidden>
         <summary>Guion de la narración</summary>
