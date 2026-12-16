@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-10",
-  "last_shortcode": "DgYR9RrPuVs",
+  "last_checked": "2026-12-16",
+  "last_shortcode": "Dg_d0eFDU7R",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "Dg_d0eFDU7R",
+      "url": "https://www.instagram.com/p/Dg_d0eFDU7R/",
+      "type": "post",
+      "date": "2026-12-16",
+      "title": "El río San Juan nace vivo. Y sabe sanar.",
+      "excerpt": "Su viaje empieza en Amealco. Al cruzar San Juan del Río recibe descargas urbanas e industriales sin el tratamiento adecuado, y esa agua se queda en la presa Centenario, junto a Tequisquiapan. No es justo que Tequis la reciba así. Río…",
+      "image": "img/ig/Dg_d0eFDU7R.jpg"
+    },
     {
       "shortcode": "DgYR9RrPuVs",
       "url": "https://www.instagram.com/riovivo.sanjuan/reel/DgYR9RrPuVs/",
@@ -118,15 +127,6 @@
       "title": "Anatomía del despojo hídrico en el estado de Querétaro.",
       "excerpt": "Reel 7 de 7 Ve el documental completo en el canal de Centinela en YouTube, suscríbete y dale like.",
       "image": "img/ig/Db91_t8S1Hk.jpg"
-    },
-    {
-      "shortcode": "Db91ao9SsVj",
-      "url": "https://www.instagram.com/reel/Db91ao9SsVj/",
-      "type": "reel",
-      "date": "2026-08-13",
-      "title": "¿Quién está detrás del proyecto?",
-      "excerpt": "Reel 6 de 7 Ve el documental completo en el canal de Centinela en YouTube, suscríbete y dale like.",
-      "image": "img/ig/Db91ao9SsVj.jpg"
     }
   ]
 }
