@@ -144,6 +144,31 @@ def build_reel(uid, token, video_url, cover_url, caption, collaborators, share_t
     return cid
 
 
+def rejected_collaborator(msg, collaborators):
+    """Si Instagram rechazó el contenedor por un colaborador, dice cuál (o todos si no lo nombra)."""
+    if "2207066" not in msg and "cannot be tagged" not in msg:
+        return []
+    m = re.search(r"The user @?([\w.]+?) cannot be tagged", msg)
+    named = [c for c in collaborators if m and c.lower() == m.group(1).lower()]
+    return named or list(collaborators)
+
+
+def with_collaborators(make, collaborators):
+    """make(lista) crea el contenedor. Si una cuenta no acepta la invitación, sale sin ella
+    (la publicación no se pierde) y devuelve también las cuentas que se quitaron."""
+    keep, dropped = list(collaborators), []
+    while True:
+        try:
+            return make(keep), dropped
+        except RuntimeError as e:
+            bad = rejected_collaborator(str(e), keep)
+            if not bad:
+                raise
+            print(f"Instagram no permite invitar a {', '.join(bad)} como colaborador; se intenta sin esa cuenta.")
+            dropped += bad
+            keep = [c for c in keep if c not in bad]
+
+
 def publish(uid, token, cid):
     try:
         mid = http_post(f"{FB_API}/{uid}/media_publish", {"creation_id": cid, "access_token": token})["id"]
@@ -239,9 +264,12 @@ def main():
             continue
         try:
             if reel:
-                cid = build_reel(uid, token, vurl, curl, p["caption"], p.get("collaborators", []), p.get("share_to_feed", True))
+                make = lambda col: build_reel(uid, token, vurl, curl, p["caption"], col, p.get("share_to_feed", True))
             else:
-                cid = build(uid, token, urls, p["caption"], p.get("alt", []), p.get("collaborators", []))
+                make = lambda col: build(uid, token, urls, p["caption"], p.get("alt", []), col)
+            cid, dropped = with_collaborators(make, p.get("collaborators", []))
+            if dropped:
+                p["aviso"] = ("Salió sin colaboración: Instagram no permite invitar a " + ", ".join("@" + c for c in dropped) + ".")
             if a.dry_run:
                 print(f"{folder.name}: contenedor {cid} listo (FINISHED). --dry-run: NO se publicó.")
                 continue
