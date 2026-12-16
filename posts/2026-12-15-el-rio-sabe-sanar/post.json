@@ -21,9 +21,9 @@
   "collaborators": [
     "wwf_mexico"
   ],
-  "status": "scheduled",
+  "status": "error",
   "aprobado_en": "2026-12-11T12:50:36.668Z",
   "borrador": "01-el-rio-sabe-sanar",
-  "attempts": 2,
-  "last_error": "crear contenedor (400) {\"error\":{\"message\":\"User not visible\",\"code\":210,\"type\":\"OAuthException\",\"error_subcode\":2207066,\"is_transient\":false,\"error_user_msg\":\"The user wwf_mexico cannot be tagged on this media.\",\"error_user_title\":\"Cannot tag user on media\",\"fbtrace_id\":\"AGezbOvPmEtK_840W0sB7Jl\"}}"
+  "attempts": 3,
+  "last_error": "crear contenedor (400) {\"error\":{\"message\":\"User not visible\",\"code\":210,\"type\":\"OAuthException\",\"error_subcode\":2207066,\"is_transient\":false,\"error_user_msg\":\"The user wwf_mexico cannot be tagged on this media.\",\"error_user_title\":\"Cannot tag user on media\",\"fbtrace_id\":\"AIFdXvx1_41Rv-TurGD3ZmZ\"}}"
 }
