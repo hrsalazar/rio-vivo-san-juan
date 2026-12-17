@@ -80,16 +80,29 @@ def url_ok(url, kind="image/jpeg"):
 
 
 def create_container(uid, token, params):
-    """Crea un contenedor; si la API no reconoce alt_text, reintenta sin él."""
+    """Crea un contenedor; si la API no reconoce alt_text o is_ai_generated, reintenta sin ese campo."""
     p = dict(params, access_token=token)
-    try:
-        return http_post(f"{FB_API}/{uid}/media", p)["id"]
-    except urllib.error.HTTPError as e:
-        msg = _api_error(e)
-        if "alt_text" in p and "alt_text" in msg:
-            p.pop("alt_text")
+    for _ in range(3):
+        try:
             return http_post(f"{FB_API}/{uid}/media", p)["id"]
-        raise RuntimeError("crear contenedor " + msg) from None
+        except urllib.error.HTTPError as e:
+            msg = _api_error(e)
+            extra = next((k for k in ("alt_text", "is_ai_generated") if k in p and k in msg), None)
+            if not extra:
+                raise RuntimeError("crear contenedor " + msg) from None
+            if extra == "is_ai_generated":
+                print("AVISO: la API no aceptó la etiqueta de IA; ponla a mano en la app (Editar > Etiqueta de IA).")
+            p.pop(extra)
+    raise RuntimeError("crear contenedor: demasiados reintentos")
+
+
+AI_MARK = "voz de ia"
+
+
+def uses_ai(p):
+    """Desde el 2 dic 2026 Instagram deja de recomendar contenido realista hecho con IA sin etiqueta.
+    Se marca si el post lo dice ("ai": true) o si el pie de foto avisa de la narración con voz de IA."""
+    return bool(p.get("ai")) or AI_MARK in p.get("caption", "").lower()
 
 
 def wait_ready(cid, token, timeout=180):
@@ -106,9 +119,9 @@ def wait_ready(cid, token, timeout=180):
     raise RuntimeError("el contenedor no estuvo listo a tiempo")
 
 
-def build(uid, token, urls, caption, alts, collaborators):
+def build(uid, token, urls, caption, alts, collaborators, ai=False):
     """Devuelve el id del contenedor final, ya en FINISHED."""
-    extra = {}
+    extra = {"is_ai_generated": "true"} if ai else {}
     if collaborators:
         extra["collaborators"] = json.dumps(collaborators)
     if len(urls) == 1:
@@ -131,10 +144,12 @@ def build(uid, token, urls, caption, alts, collaborators):
     return cid
 
 
-def build_reel(uid, token, video_url, cover_url, caption, collaborators, share_to_feed=True):
+def build_reel(uid, token, video_url, cover_url, caption, collaborators, share_to_feed=True, ai=False):
     """Reel: Instagram descarga y procesa el video; puede tardar varios minutos."""
     p = {"media_type": "REELS", "video_url": video_url, "caption": caption,
          "share_to_feed": "true" if share_to_feed else "false"}
+    if ai:
+        p["is_ai_generated"] = "true"
     if cover_url:
         p["cover_url"] = cover_url
     if collaborators:
@@ -264,9 +279,9 @@ def main():
             continue
         try:
             if reel:
-                make = lambda col: build_reel(uid, token, vurl, curl, p["caption"], col, p.get("share_to_feed", True))
+                make = lambda col: build_reel(uid, token, vurl, curl, p["caption"], col, p.get("share_to_feed", True), uses_ai(p))
             else:
-                make = lambda col: build(uid, token, urls, p["caption"], p.get("alt", []), col)
+                make = lambda col: build(uid, token, urls, p["caption"], p.get("alt", []), col, uses_ai(p))
             cid, dropped = with_collaborators(make, p.get("collaborators", []))
             if dropped:
                 p["aviso"] = ("Salió sin colaboración: Instagram no permite invitar a " + ", ".join("@" + c for c in dropped) + ".")
