@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Síguenos · Río Vivo San Juan</title>
+<meta name="description" content="Sigue a Río Vivo San Juan en Instagram, Facebook y WhatsApp: jornadas de limpieza, datos del río y cómo cuidarlo.">
+<meta name="theme-color" content="#0b3cb4">
+<link rel="canonical" href="https://riovivosanjuan.org/sigue/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://riovivosanjuan.org/sigue/">
+<meta property="og:title" content="Síguenos · Río Vivo San Juan">
+<meta property="og:description" content="Jornadas de limpieza, datos del río y cómo cuidarlo. Yo soy Río.">
+<meta property="og:image" content="https://riovivosanjuan.org/img/rio-ahuehuetes.jpg">
+<link rel="icon" type="image/png" href="../img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0b3cb4;--night:#051d5e;--turq:#00e2c0;--sun:#ffd23f;--ink:#0b1f4d;--sky:#eef5ff}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100vh;background:var(--blue);color:#fff;font:17px/1.5 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;padding:28px 18px 40px}
+main{width:100%;max-width:460px;text-align:center}
+.logo{width:150px;height:auto;margin:0 auto 6px;display:block;background:#fff;border-radius:34px;padding:12px;transform:rotate(-3deg)}
+h1{font:800 clamp(34px,10vw,46px)/1 "Baloo 2","Trebuchet MS",sans-serif;margin:18px 0 10px}
+h1 span{color:var(--turq)}
+.lead{color:#dbe6ff;margin:0 auto 22px;max-width:34ch}
+.btns{display:grid;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 22px;border-radius:999px;background:var(--turq);color:var(--night);font:800 18px/1.1 Nunito,sans-serif;text-decoration:none;border:2px solid var(--turq);box-shadow:0 4px 0 var(--night)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--night)}
+.btn.alt{background:#fff;border-color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.7);box-shadow:none}
+.btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.next{margin:26px 0 8px;background:var(--sun);color:var(--night);border-radius:26px;padding:16px 20px;transform:rotate(-1deg)}
+.next b{display:block;font:800 26px/1.1 "Baloo 2",sans-serif}
+.next small{font-weight:700;font-size:15px}
+.hash{margin-top:22px;font:800 20px "Baloo 2",sans-serif;color:var(--sun)}
+.fine{margin-top:6px;font-size:14px;color:#c7d6ff}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../img/logo-grande.png" alt="Río Vivo San Juan" width="150" height="181">
+  <h1>Yo soy <span>Río.</span></h1>
+  <p class="lead">Síguenos para ver las jornadas de limpieza, los datos del río y cómo cuidarlo.</p>
+
+  <div class="btns">
+    <a class="btn" href="https://www.instagram.com/riovivo.sanjuan/" rel="noopener">Instagram · @riovivo.sanjuan</a>
+    <a class="btn alt" id="fb" href="#" rel="noopener" hidden>Facebook</a>
+    <a class="btn alt" href="https://chat.whatsapp.com/D2UX41I4ZqY35cYpdnfbaq" rel="noopener">Grupo de WhatsApp de las jornadas</a>
+    <a class="btn ghost" href="../#visita">Guía para visitantes de Tequis</a>
+    <a class="btn ghost" href="../#pacto">Crea tu tarjeta «Yo soy Río»</a>
+  </div>
+
+  <div class="next" aria-live="polite">
+    <b id="next-date">Un domingo al mes</b>
+    <small id="next-meta">9:00 a. m. · Puente Juárez, Tequisquiapan centro</small>
+  </div>
+
+  <p class="hash">Tu foto con el río: #YoSoyRío</p>
+  <p class="fine">riovivosanjuan.org</p>
+</main>
+<script>
+  // Cuando la organización tenga su página de Facebook, pega aquí su dirección completa y aparece el botón.
+  const FACEBOOK_URL = "";
+  if (FACEBOOK_URL) { const a = document.getElementById("fb"); a.href = FACEBOOK_URL; a.hidden = false; }
+
+  // La próxima fecha viene del mismo archivo que usa la página principal.
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+  fetch("../data/instagram.json").then(r => r.json()).then(d => {
+    const nx = d.next_cleanup; if (!nx) return;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nx.date || "");
+    if (m) {
+      const f = new Date(+m[1], +m[2] - 1, +m[3]), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      if (f >= hoy) document.getElementById("next-date").textContent =
+        DIAS[f.getDay()][0].toUpperCase() + DIAS[f.getDay()].slice(1) + " " + f.getDate() + " de " + MESES[f.getMonth()];
+    }
+    const t = [nx.time, nx.place].filter(Boolean).join(" · ");
+    if (t) document.getElementById("next-meta").textContent = t;
+  }).catch(() => {});
+</script>
+</body>
+</html>
