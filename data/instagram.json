@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-16",
-  "last_shortcode": "Dg_d0eFDU7R",
+  "last_checked": "2026-12-18",
+  "last_shortcode": "DhGWTCNGCy9",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhGWTCNGCy9",
+      "url": "https://www.instagram.com/p/DhGWTCNGCy9/",
+      "type": "post",
+      "date": "2026-12-18",
+      "title": "¿Vienes a Tequis estas vacaciones? El río también es…",
+      "excerpt": "El río San Juan atraviesa el pueblo y sus ahuehuetes le dan sombra al centro. Esta temporada llegan miles de visitas y, con ellas, más basura y más agua gastada. Así puedes disfrutarlo y cuidarlo: 1. Llévate tu basura o déjala en un bote…",
+      "image": "img/ig/DhGWTCNGCy9.jpg"
+    },
     {
       "shortcode": "Dg_d0eFDU7R",
       "url": "https://www.instagram.com/p/Dg_d0eFDU7R/",
@@ -118,15 +127,6 @@
       "title": "¡Jornada de Limpieza Mensual en el Río San Juan!",
       "excerpt": "¡Te invitamos a ser parte de este gran esfuerzo colectivo! Únete a nosotros en la novena jornada de limpieza para cuidar y preservar nuestro valioso ecosistema. Fecha: Domingo 30 de Agosto Hora: 9:00 AM a 11:00 AM Punto de Encuentro…",
       "image": "img/ig/Dcm4Hu8jctG.jpg"
-    },
-    {
-      "shortcode": "Db91_t8S1Hk",
-      "url": "https://www.instagram.com/reel/Db91_t8S1Hk/",
-      "type": "reel",
-      "date": "2026-08-13",
-      "title": "Anatomía del despojo hídrico en el estado de Querétaro.",
-      "excerpt": "Reel 7 de 7 Ve el documental completo en el canal de Centinela en YouTube, suscríbete y dale like.",
-      "image": "img/ig/Db91_t8S1Hk.jpg"
     }
   ]
 }
