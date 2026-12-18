@@ -114,11 +114,12 @@ The team reviews drafts at **equipo.riovivosanjuan.org**. Each person signs in w
 - **Lectura:** ver los borradores, comentarios y resultados. No cambia nada.
 - **Revisión:** además, comentar, corregir textos (descripción, texto alternativo, boletín) y votar.
 - **Especialista:** comentar y tocar **Marcar los datos como revisados** cuando verificaste las cifras, fechas, nombres y fuentes. Si alguien cambia el texto después, la marca se quita y hay que revisar de nuevo.
-- **Coordinación:** además, poner fecha y hora, agregar cuentas Collab, **Aprobar y programar**, **En espera** o **Rechazar**, aprobar el boletín, y en **Personas** invitar o quitar gente.
+- **Coordinación:** además, poner fecha y hora, agregar cuentas Collab, **Aprobar y programar**, **En espera** o **Rechazar**, aprobar el boletín, y en **Personas** invitar o quitar gente. También puede pedir **Revisar comentarios con IA**.
 
 **Cosas útiles**
 - Si ves *Datos sin revisar*, nadie con rol de especialista ha marcado ese borrador. Coordinación puede aprobar igual, pero la página avisa.
 - Un borrador aprobado aparece como *Actualizando…* un minuto y luego como *Aprobado*. Si dice *Error al actualizar el sitio*, avisa a quien administra la página.
+- **Revisar comentarios con IA** (solo Coordinación): cuando un borrador tiene comentarios, el botón de debajo de ellos resume lo que pide el equipo y propone un texto nuevo. No guarda ni publica nada. **Usar este texto** lo pone en el cuadro de texto; revísalo y toca **Guardar cambios**. Revisa siempre las cifras y cuentas que marque en amarillo. Lo que pide cambiar en imágenes, videos, voz o fechas no lo hace la IA: sale en «Lo que no se resuelve con texto». Cada persona puede usarlo 15 veces al día.
 - El **boletín** lo aprueban dos personas distintas. Si alguien cambia algo después de una aprobación, las aprobaciones se borran.
 - Las horas son de Querétaro.
 

@@ -20,6 +20,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
   const pad = (n) => String(n).padStart(2, "0");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+  let REVISAR_IA = false, IA_PARA = null; // revisión de comentarios con IA: ¿está activada? ¿para qué borrador es la propuesta que se ve?
   let YO = null, INDEX = [], DEC = { drafts: {} }, POSTS = {}, cur = null, filtro = "todos", VOCES = null, HIST = null, BOL = null, volverA = "#app";
   const puede = (p) => !!YO && YO.permisos.includes(p);
 
@@ -59,6 +60,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
   const titleOf = (d) => d.titulo || (val(d, "caption") || d.id).split("\n")[0].slice(0, 90);
   const media = (d, f) => `/api/media/${encodeURIComponent(d.id)}/${f}`;
   const isReel = (d) => d.kind === "reel";
+  const soloAMano = (d) => /^[^-]+-ugc-/.test(d.id);  // Reels "hechos con el celular": se publican desde la app, con audio de moda
   const mismo = (a, b) => a.trim().toLocaleLowerCase("es") === b.trim().toLocaleLowerCase("es");
 
   /* ---------- entrada ---------- */
@@ -93,7 +95,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     clearTimeout(sondeo);
     try {
       const t = await api("/todo");
-      INDEX = t.borradores; DEC = t.dec; POSTS = t.posts;
+      INDEX = t.borradores; DEC = t.dec; POSTS = t.posts; REVISAR_IA = !!(t.config && t.config.revisarIA);
       banner(t.aviso ? "No se pudo ver en GitHub qué ya se publicó (" + t.aviso + "). Se muestra lo último que se sabe." : puede("comentar") ? "" : "Solo lectura: tu rol permite ver, no cambiar.");
       if (primera) await cargarConfig();
     } catch (e) { banner(e.message); }
@@ -565,7 +567,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     for (let i = 0; i < d.n; i++) { const img = el("img"); img.src = media(d, `${pad(i + 1)}.jpg`); img.alt = (val(d, "alt") || [])[i] || `Lámina ${i + 1}`; box.append(img); }
     updatePos();
   }
-  const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", a_mano: "Aprobó para publicar a mano", ya_publicado: "Marcó como publicado a mano", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó", verificar: "Revisó los datos", desverificar: "Quitó la revisión de datos" };
+  const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", a_mano: "Aprobó para publicar a mano", ya_publicado: "Marcó como publicado a mano", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó", verificar: "Revisó los datos", desverificar: "Quitó la revisión de datos", revisar_ia: "Pidió revisar los comentarios con IA" };
   function fillDetail() {
     const d = cur, x = decOf(d), e = estado(d), p = POSTS[d.slug];
     $("#d-title").textContent = titleOf(d);
@@ -604,6 +606,10 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     (x.historial || []).slice().reverse().forEach((h) => { const li = el("li"); li.append(el("b", null, `${ACCION[h.accion] || h.accion} `), el("span", null, `por ${h.quien} `), el("small", null, fmtDate(h.fecha))); hl.append(li); });
     if (!hl.children.length) hl.append(el("li", null, "Sin cambios todavía."));
 
+    // revisar comentarios con IA: solo coordinación, con comentarios y mientras no se haya publicado
+    if (IA_PARA !== d.id) { IA_PARA = d.id; $("#ia-result").hidden = true; $("#ia-msg").textContent = ""; }
+    $("#ia-box").hidden = !(REVISAR_IA && puede("programar") && !d.propuesta && e !== "publicado" && (x.comentarios || []).length);
+
     // revisión de datos (la hace una persona con rol de especialista)
     const v = x.datos_verificados, vb = $("#d-verif");
     vb.className = "verif " + (v ? "ok" : "falta");
@@ -625,6 +631,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     $("#a-verify").disabled = publicado;
     // una propuesta de serie no se aprueba ni se programa: solo se comenta
     ["#a-approve", "#a-hold", "#a-reject", "#a-manual"].forEach((q) => { $(q).hidden = prop || !puede("programar"); });
+    $("#a-approve").hidden ||= soloAMano(d);
     $("#a-done").hidden = prop || !puede("programar") || e !== "a_mano";
     $("#a-manual").textContent = e === "a_mano" ? "Guardar y mantener a mano" : "Aprobar para publicar a mano";
     $("#manual-box").hidden = prop;
@@ -633,6 +640,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     if (publicado) msg("Esta publicación ya salió en Instagram: ya no se puede cambiar desde aquí.", "");
     else if (x.sync === "falla") msg("GitHub no terminó de actualizar la cola de publicación. Lo que se ve aquí puede no ser lo que se va a publicar: intenta de nuevo; si se repite, avisa a quien administra la página.", "err");
     else if (x.sync === "pendiente") msg("Actualizando la cola de publicación en GitHub. Tarda cerca de un minuto; esta pantalla se actualiza sola.", "");
+    else if (soloAMano(d) && e === "pendiente") msg("Este Reel se publica solo a mano (con audio de moda desde la app de Instagram): si te gusta, toca «Aprobar para publicar a mano».", "");
     else if (e === "a_mano") msg("Aprobado para publicar a mano: NO sale sola. Guarda el archivo en el celular, copia el texto, publícalo desde la app de Instagram y luego toca «Ya lo publiqué».", "");
     else if (e === "error") msg("No se pudo publicar. " + ((POSTS[d.slug] || {}).error || "") + " Corrige y vuelve a aprobar.", "err");
     count();
@@ -765,6 +773,35 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
   });
   $("#a-reject").addEventListener("click", () => act("rechazar"));
   $("#a-verify").addEventListener("click", () => act(decOf(cur).datos_verificados ? "quitar_verificacion" : "verificar"));
+  /* ---------- revisar los comentarios con IA (solo coordinación) ---------- */
+  // La IA solo propone: el texto sugerido pasa al cuadro de texto y se guarda con «Guardar cambios», con las mismas reglas de siempre.
+  function iaMsg(t, cls) { const m = $("#ia-msg"); m.className = "msg " + (cls || ""); m.textContent = t; }
+  let iaTexto = "";
+  $("#ia-go").addEventListener("click", async () => {
+    const d = cur; if (!d) return;
+    const b = $("#ia-go"); b.disabled = true; $("#ia-result").hidden = true; iaMsg("Leyendo los comentarios… tarda unos segundos.", "");
+    try {
+      const { revision: r } = await api(`/borradores/${encodeURIComponent(d.id)}/revisar`, { metodo: "POST", cuerpo: {} });
+      if (!cur || cur.id !== d.id) return;
+      iaTexto = r.texto || "";
+      $("#ia-resumen").textContent = r.resumen;
+      $("#ia-texto-box").hidden = !r.texto; $("#ia-texto").textContent = r.texto || "";
+      const av = $("#ia-avisos"); av.textContent = ""; (r.avisos || []).forEach((a) => av.append(el("li", null, a)));
+      $("#ia-pend-box").hidden = !(r.pendientes || []).length;
+      const pl = $("#ia-pend"); pl.textContent = ""; (r.pendientes || []).forEach((a) => pl.append(el("li", null, a)));
+      $("#ia-usar").disabled = $("#f-caption").disabled;
+      $("#ia-pie").textContent = `Hecho con IA (${r.modelo}) leyendo ${r.comentarios} comentario${r.comentarios === 1 ? "" : "s"}. Puede equivocarse: revisa antes de guardar. Te quedan ${Math.max(r.quedan, 0)} revisiones hoy.`;
+      $("#ia-result").hidden = false; iaMsg("", "");
+      if (!r.texto && !(r.pendientes || []).length) iaMsg("La IA no encontró cambios que hacer en el texto.", "ok");
+    } catch (e) { iaMsg(e.message, "err"); }
+    finally { b.disabled = false; }
+  });
+  $("#ia-usar").addEventListener("click", () => {
+    if (!iaTexto || $("#f-caption").disabled) return;
+    $("#f-caption").value = iaTexto; count(); $("#f-caption").scrollIntoView({ block: "center" }); $("#f-caption").focus();
+    iaMsg("Texto sugerido puesto en el cuadro «Texto de la publicación». Revísalo y toca «Guardar cambios».", "ok");
+  });
+  $("#ia-descartar").addEventListener("click", () => { $("#ia-result").hidden = true; iaTexto = ""; iaMsg("", ""); });
   function dirty() {
     const f = readForm(), d = cur;
     return ["caption", "publish_at", "collaborators", "alt"].some((k) => JSON.stringify(f[k]) !== JSON.stringify(val(d, k) ?? (k === "collaborators" || k === "alt" ? [] : "")));

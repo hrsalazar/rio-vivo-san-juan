@@ -170,7 +170,7 @@ export async function crearEntorno() {
   for (const [e, n, r, a = 1] of pers) DB.raw.prepare("INSERT INTO personas (email,nombre,roles,activo,creado_en) VALUES (?,?,?,?,?)").run(e, n, JSON.stringify(r), a, t);
   const bor = (id, kind, n, extra = {}) => DB.raw.prepare("INSERT INTO borradores (id,slug,kind,n,publish_at,caption,alt,notes,collaborators,guion,propuesta,titulo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
     .run(id, id.split("-").slice(1).join("-"), kind, n, extra.at ?? "2026-12-20T12:00", extra.caption ?? "Texto bueno #RíoVivo", JSON.stringify(Array(n).fill("alt")), "notas", "[]", "[]", extra.propuesta ? 1 : 0, extra.titulo ?? null);
-  bor("01-carrusel", "carrusel", 2); bor("02-reel", "reel", 1); bor("S1-historia", "reel", 1, { propuesta: true, titulo: "Historia 1" });
+  bor("01-carrusel", "carrusel", 2); bor("02-reel", "reel", 1); bor("S1-historia", "reel", 1, { propuesta: true, titulo: "Historia 1" }); bor("03-ugc-perrito", "reel", 1);
   for (const id of ["01-carrusel", "02-reel", "S1-historia"]) {
     MEDIA.put(`media/${id}/01.jpg`, "jpg1-" + id); MEDIA.put(`media/${id}/t.jpg`, "t-" + id);
   }

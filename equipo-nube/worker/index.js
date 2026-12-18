@@ -6,6 +6,7 @@ import { estadoPosts, despachar, carpetasBoletin, numeroEnRepo } from "./github.
 import { cambios, mismosCambios, revisa, limpiaCampos } from "../web/boletin.js";
 import { agregarCorreo, quitarCorreo, cerrarSesiones } from "./acceso.js";
 import { reporte } from "./aprendizaje.js";
+import { revisar } from "./revisar.js";
 
 const MIME = { jpg: "image/jpeg", mp4: "video/mp4" };
 
@@ -43,6 +44,7 @@ async function api(request, env, url) {
   if (a === "boletin" && b && c === "accion" && m === "POST") return accionBoletin(request, env, p, b);
   if (a === "aprendizaje" && m === "GET") return json(await reporte(env));
   if (a === "borradores" && b && c === "accion" && m === "POST") return accion(request, env, p, b);
+  if (a === "borradores" && b && c === "revisar" && m === "POST") return revisar(env, p, b);
   if (a === "votos" && b && m === "PUT") return votar(request, env, p, b);
   if (a === "actividad" && m === "GET") { exige(p, "personas"); return actividad(env); }
   if (a === "personas") { exige(p, "personas"); return personas(request, env, p, m, b); }
@@ -108,6 +110,7 @@ const VENTANA = 10 * 60e3;
 // Estados que NO deben estar en la cola automática. "a_mano": aprobado, pero alguien lo publica desde la app de Instagram
 // (para ponerle audio de moda, ubicación, etc.); "publicado_mano": ya se publicó así.
 const FUERA_DE_COLA = ["en_espera", "rechazado", "a_mano", "publicado_mano"];
+const SOLO_A_MANO = /^[^-]+-ugc-/;
 const DECIDE = ["aprobar", "a_mano", "ya_publicado", "espera", "rechazar"];
 const ESTADO_DE = { aprobar: "aprobado", a_mano: "a_mano", ya_publicado: "publicado_mano", espera: "en_espera", rechazar: "rechazado" };
 export function sincronia(slug, x, posts) {
@@ -136,7 +139,7 @@ async function todo(env, p) {
   if (boletin && cfgBoletin) await Promise.all(cfgBoletin.numeros.map((n) => conSync(env, n.id, n, bol[n.id])));
   if (!aviso) for (const r of bs.results) { const s = sincronia(r.slug, dec[r.id], posts); if (s) dec[r.id].sync = s; }
   return { borradores: bs.results.map(borrador), dec: { drafts: dec, voz: { votos: voz }, serie: { votos: serie }, boletin: bol }, posts, aviso,
-    config: { voces: !!voces, historias: !!historias, boletin: !!boletin } };
+    config: { voces: !!voces, historias: !!historias, boletin: !!boletin, revisarIA: !!env.OPENROUTER_API_KEY } };
 }
 
 async function config(env, nombre) {
@@ -205,6 +208,8 @@ async function accion(request, env, p, id) {
     // comentar / verificar no cambian el texto ni el plan: se ignora lo que venga en el formulario
     Object.assign(f, efectivo);
   }
+  // Los Reels "hechos con el celular" (NN-ugc-…) llevan audio de moda, que solo se pone desde la app: nunca van a la cola automática.
+  if (SOLO_A_MANO.test(id) && kind === "aprobar") throw new Rechazo(400, "Este Reel se publica solo a mano desde la app de Instagram: usa «Aprobar para publicar a mano».");
   if (d.propuesta && !["guardar", "comentar", "verificar", "quitar_verificacion"].includes(kind)) throw new Rechazo(400, "Una propuesta de serie no se aprueba ni se programa.");
 
   // Comentar o revisar datos no toca la cola: funciona aunque GitHub no conteste. Lo demás necesita el estado al momento.

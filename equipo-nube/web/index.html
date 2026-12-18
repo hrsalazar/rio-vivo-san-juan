@@ -248,6 +248,30 @@
       <p class="verif falta" id="d-verif"></p>
       <h2>Comentarios</h2>
       <ol class="comments" id="d-comments"></ol>
+      <div class="ia-box" id="ia-box" hidden>
+        <button class="btn btn-ghost" type="button" id="ia-go">Revisar comentarios con IA</button>
+        <span class="fine">Resume lo que pide el equipo y propone un texto nuevo. No guarda ni publica nada: tú decides.</span>
+        <p class="msg" id="ia-msg" role="status"></p>
+        <div class="ia" id="ia-result" hidden>
+          <h3>Lo que pide el equipo</h3>
+          <p id="ia-resumen"></p>
+          <div id="ia-texto-box" hidden>
+            <h3>Texto sugerido</h3>
+            <pre id="ia-texto"></pre>
+            <ul class="ia-avisos" id="ia-avisos"></ul>
+            <div class="actions">
+              <button class="btn" type="button" id="ia-usar">Usar este texto</button>
+              <button class="btn btn-ghost" type="button" id="ia-descartar">Descartar</button>
+            </div>
+            <p class="fine">«Usar este texto» lo pone en el cuadro «Texto de la publicación». Revísalo y toca «Guardar cambios».</p>
+          </div>
+          <div id="ia-pend-box" hidden>
+            <h3>Lo que no se resuelve con texto</h3>
+            <ul id="ia-pend"></ul>
+          </div>
+          <p class="fine" id="ia-pie"></p>
+        </div>
+      </div>
       <label for="f-comment" class="sr">Agregar comentario</label>
       <textarea id="f-comment" rows="3" placeholder="Escribe un comentario o pide un cambio"></textarea>
 

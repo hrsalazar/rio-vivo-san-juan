@@ -100,6 +100,7 @@ npx wrangler d1 execute rvsj-equipo --remote --command "INSERT INTO personas (em
 | **GitHub key for the Worker** | github.com/settings/personal-access-tokens/new → *Fine-grained*, **only this repository**, permission **Actions: Read and write** and nothing else. Longest expiry allowed; note the date. | `npx wrangler secret put GITHUB_TOKEN` |
 | **Cloudflare key** (people list) | dash.cloudflare.com/profile/api-tokens → *Create token* → custom: **Account → Access: Organizations, Identity Providers, and Groups → Edit** (needed to change the group and close sessions). Limit it to your account. | `npx wrangler secret put CF_API_TOKEN` |
 | **Learning-report key** | made by a script, never shown | `python equipo-nube/herramientas/llave-aprendizaje.py` (saves the public half in `aprendizaje/publica.pem`, the private half in `estrategia/equipo/` and as the Worker secret `APRENDIZAJE_PRIVADA`) |
+| **OpenRouter key** («Revisar comentarios con IA», optional) | openrouter.ai → *Keys* → *Create key*. Give it a **credit limit** (a few dollars is plenty: one review costs about a cent). In *Settings → Privacy*, turn off the options that allow providers that keep or train on your prompts. | `npx wrangler secret put OPENROUTER_API_KEY` (no redeploy needed). Without it the button simply does not appear. |
 | **R2 read-only key** for the Action | R2 → **Manage API tokens** → *Create* → **Object Read only**, only the bucket `rvsj-equipo`. It shows an Access Key ID and a Secret Access Key once. | `gh secret set R2_ACCESS_KEY_ID`, `gh secret set R2_SECRET_ACCESS_KEY`, and `gh secret set R2_ACCOUNT_ID` (the account id is not secret, but the Action needs it) |
 
 `gh secret set NAME` asks for the value without showing it. After the learning-key script, commit `aprendizaje/publica.pem` (it is public). Until the next daily report, the Aprendizaje panel says today's report still uses the old key.
@@ -138,6 +139,7 @@ The first one reads the encrypted decisions and writes a **plain** file in the p
 | Mark facts as checked | | | ✓ | |
 | Set date/time, Collab, approve, hold, reject; approve the newsletter | | | | ✓ |
 | Manage people, see activity | | | | ✓ |
+| «Revisar comentarios con IA» (suggests a caption from the comments; saves nothing) | | | | ✓ |
 
 A person can have several roles. Coordination **can** approve a post that no specialist has checked; the page only warns ("Nadie ha revisado los datos"). The newsletter needs two different approvers; a saved change clears the approvals.
 
@@ -148,6 +150,7 @@ A person can have several roles. Coordination **can** approve a post that no spe
 - **New drafts:** `python estrategia/plantillas/equipo.py nube-subir` (only changed files are uploaded).
 - **Open a vote:** `nube-voces "fecha"` / `nube-historias "fecha"`; **see results:** `nube-estado`, `nube-votos-serie`; **sync decisions to the local files:** `nube-sincronizar`.
 - **Renew the GitHub key before it expires:** create a new one (same permissions), `npx wrangler secret put GITHUB_TOKEN`, then revoke the old one.
+- **«Revisar comentarios con IA»:** the model is `OPENROUTER_MODEL` in `wrangler.toml` (default `anthropic/claude-sonnet-5.5`; a cheaper one such as `anthropic/claude-haiku-5.5` also works, with weaker writing). Change it and `npx wrangler deploy`. Limits: 15 reviews per person and 60 for the whole team every 24 hours (`worker/revisar.js`). The model only sees the caption and the comments, with commenters shown as "Persona 1, 2…" (names written *inside* a comment are not removed), and the request asks OpenRouter to use only providers that do not keep or train on prompts. Each use appears in the draft's history. To switch it off, delete the secret: `npx wrangler secret delete OPENROUTER_API_KEY`.
 - **Someone leaves:** Personas → Quitar. Their access ends on the next request, and their open sessions are closed.
 
 ## Tests (no accounts needed)

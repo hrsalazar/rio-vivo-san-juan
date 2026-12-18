@@ -3,6 +3,7 @@
 #   GITHUB_TOKEN          llave de GitHub (solo "Actions: read and write" en este repositorio: únicamente puede encender el flujo de aprobación)
 #   CF_API_TOKEN          llave de Cloudflare (solo "Access: grupos, editar") para invitar y quitar personas
 #   APRENDIZAJE_PRIVADA   llave privada que abre el reporte de aprendizaje
+#   OPENROUTER_API_KEY    llave de OpenRouter para «Revisar comentarios con IA» (sin ella, el botón no aparece). Ponle un límite de gasto en OpenRouter.
 name = "rvsj-equipo"
 main = "worker/index.js"
 compatibility_date = "2025-09-01"
@@ -19,7 +20,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "rvsj-equipo"
-database_id = "COMPLETAR-DESPUES-DE-CREARLA"
+database_id = "26a3f556-f517-4bca-bd76-498754deed3c"
 migrations_dir = "migraciones"
 
 [[r2_buckets]]
@@ -28,10 +29,11 @@ bucket_name = "rvsj-equipo"
 
 [vars]
 # Se completan al crear la aplicación en Cloudflare Zero Trust (no son secretos).
-ACCESS_TEAM = "COMPLETAR"        # nombre del equipo: <nombre>.cloudflareaccess.com
-ACCESS_AUD = "COMPLETAR"         # "Application Audience (AUD) tag" de la aplicación
+ACCESS_TEAM = "noisy-tooth-c8e5"        # nombre del equipo: <nombre>.cloudflareaccess.com
+ACCESS_AUD = "f7f0fcba5ce6d9748a93078769d8c84c86cb7819c6f42b0474a84aa09587a8a0"         # "Application Audience (AUD) tag" de la aplicación
 ACCESS_GROUP_ID = "COMPLETAR"    # id del grupo "equipo" (lista de correos permitidos)
-CF_ACCOUNT_ID = "COMPLETAR"
+CF_ACCOUNT_ID = "7c862b13e221787fefaa7ea2fbc2c09b"
 GITHUB_OWNER = "hrsalazar"
 GITHUB_REPO = "rio-vivo-san-juan"
 GITHUB_BRANCH = "main"           # para pruebas: "prueba-equipo" (ahí no se publica nada)
+OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"   # modelo de «Revisar comentarios con IA»; cámbialo aquí por otro de openrouter.ai/models

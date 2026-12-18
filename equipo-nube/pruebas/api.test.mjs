@@ -72,7 +72,7 @@ describe("roles", () => {
   });
   test("todos pueden leer", async () => {
     for (const e of ["lola@x.org", "beto@x.org", "esp@x.org", "ana@x.org"]) {
-      const r = await t.pedir(e, "/api/todo"); assert.equal(r.status, 200); assert.equal(r.datos.borradores.length, 3);
+      const r = await t.pedir(e, "/api/todo"); assert.equal(r.status, 200); assert.equal(r.datos.borradores.length, 4);
     }
   });
   test("una persona con dos roles suma permisos", async () => {
@@ -163,6 +163,12 @@ describe("aprobar y programar", () => {
     r = await acc({ accion: "ya_publicado" });
     assert.equal(r.status, 200); assert.equal(r.datos.dec.estado, "publicado_mano");
     assert.deepEqual(r.datos.dec.historial.map((h) => h.accion).slice(-2), ["a_mano", "ya_publicado"]);
+  });
+  test("un Reel hecho con el celular (NN-ugc-…) no entra a la cola: solo se aprueba a mano", async () => {
+    const r = await acc({ accion: "aprobar" }, "ana@x.org", "03-ugc-perrito");
+    assert.equal(r.status, 400); assert.match(r.datos.error, /a mano/);
+    assert.ok(![...t.mundo.files.keys()].some((p) => p.startsWith("posts/")));
+    assert.equal((await acc({ accion: "a_mano" }, "ana@x.org", "03-ugc-perrito")).datos.dec.estado, "a_mano");
   });
   test("aprobar a mano revisa el texto igual que aprobar", async () => {
     const r = await acc({ accion: "a_mano", caption: "a #1 #2 #3 #4 #5 #6" });

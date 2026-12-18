@@ -12,6 +12,18 @@ import { crearEntorno, claims } from "./ayuda.mjs";
 const web = resolve(fileURLToPath(new URL("../web/", import.meta.url)));
 const t = await crearEntorno();
 t.env.DB.raw.prepare("INSERT INTO personas (email,nombre,roles,activo,creado_en) VALUES (?,?,?,1,?)").run("rosa@x.org", "Rosa", JSON.stringify(["coordinacion"]), "2026-12-01T00:00:00Z"); // segunda coordinación, para probar las dos aprobaciones del boletín
+// --ia-falsa: activa «Revisar comentarios con IA» con un OpenRouter de mentiras (no sale nada a internet ni hace falta llave).
+if (process.argv.includes("--ia-falsa")) {
+  t.env.OPENROUTER_API_KEY = "sk-or-falsa-solo-para-probar";
+  const base = globalThis.fetch;
+  globalThis.fetch = async (u, i) => String(u).startsWith("https://openrouter.ai/")
+    ? new Response(JSON.stringify({ model: "modelo-de-prueba", choices: [{ message: { content: JSON.stringify({
+      resumen: "Alguien del equipo pide un tono más cálido y que se mencione la jornada del 31 de enero.",
+      texto_sugerido: "Cada domingo, el río nos necesita 💙\n\nÚnete a la jornada del 31 de enero a las 9:00 y llévate 12 bolsas de esperanza.\n\n#RíoVivo #ParticipaciónCiudadana",
+      pendientes: ["Cambiar la foto de la lámina 2 (lo hace una persona)"],
+    }) } }] }), { status: 200 })
+    : base(u, i);
+}
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
 t.env.ASSETS = {
   async fetch(req) {
