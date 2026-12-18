@@ -50,6 +50,8 @@ describe("roles", () => {
     ["aprobar", { accion: "aprobar" }, [403, 403, 403, 200]],
     ["en espera", { accion: "espera" }, [403, 403, 403, 200]],
     ["rechazar", { accion: "rechazar" }, [403, 403, 403, 200]],
+    ["aprobar a mano", { accion: "a_mano" }, [403, 403, 403, 200]],
+    ["marcar publicado a mano", { accion: "ya_publicado" }, [403, 403, 403, 200]],
   ];
   for (const [nombre, cuerpo, esperado] of MATRIZ) {
     test(nombre, async () => {
@@ -146,6 +148,28 @@ describe("aprobar y programar", () => {
     assert.equal(r.status, 200); assert.equal(r.datos.dec.estado, "en_espera"); assert.equal(r.datos.dec.sync, undefined);
     assert.ok(![...t.mundo.files.keys()].some((p) => p.startsWith("posts/")), "la carpeta salió de la cola");
     assert.equal(t.mundo.commits.at(-1), "Equipo: Saca de la cola 01-carrusel");
+  });
+  test("aprobar a mano no escribe en la cola y saca lo que estaba programado; luego se marca como publicado", async () => {
+    let r = await acc({ accion: "a_mano" });
+    assert.equal(r.status, 200); assert.equal(r.datos.dec.estado, "a_mano"); assert.equal(r.datos.dec.sync, undefined);
+    assert.ok(![...t.mundo.files.keys()].some((p) => p.startsWith("posts/")), "a mano no entra a la cola");
+    await acc({ accion: "guardar", caption: "Otro texto #RíoVivo" });
+    assert.ok(![...t.mundo.files.keys()].some((p) => p.startsWith("posts/")), "guardar un 'a mano' tampoco la programa");
+    await acc({ accion: "aprobar" });
+    assert.ok([...t.mundo.files.keys()].some((p) => p.startsWith("posts/")));
+    r = await acc({ accion: "a_mano" });
+    assert.equal(r.datos.dec.estado, "a_mano"); assert.equal(r.datos.dec.sync, undefined);
+    assert.ok(![...t.mundo.files.keys()].some((p) => p.startsWith("posts/")), "pasar a mano saca la carpeta de la cola");
+    r = await acc({ accion: "ya_publicado" });
+    assert.equal(r.status, 200); assert.equal(r.datos.dec.estado, "publicado_mano");
+    assert.deepEqual(r.datos.dec.historial.map((h) => h.accion).slice(-2), ["a_mano", "ya_publicado"]);
+  });
+  test("aprobar a mano revisa el texto igual que aprobar", async () => {
+    const r = await acc({ accion: "a_mano", caption: "a #1 #2 #3 #4 #5 #6" });
+    assert.equal(r.status, 400); assert.match(r.datos.error, /hashtags/);
+  });
+  test("una propuesta de serie no se aprueba a mano", async () => {
+    assert.equal((await acc({ accion: "a_mano" }, "ana@x.org", "S1-historia")).status, 400);
   });
   test("si la sacada de la cola no ocurre, la página lo dice en vez de aparentar que está en espera", async () => {
     await acc({ accion: "aprobar" });

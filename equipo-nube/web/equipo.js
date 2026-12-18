@@ -7,7 +7,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
 
 (() => {
   "use strict";
-  const ESTADOS = { pendiente: "Pendiente", actualizando: "Actualizando…", aprobado: "Aprobado", publicado: "Publicado", en_espera: "En espera", rechazado: "Rechazado", error: "Error al publicar" };
+  const ESTADOS = { pendiente: "Pendiente", actualizando: "Actualizando…", aprobado: "Aprobado", publicado: "Publicado", en_espera: "En espera", rechazado: "Rechazado", error: "Error al publicar", a_mano: "Aprobado · a mano", publicado_mano: "Publicado a mano" };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const ROLES = { lectura: "Lectura", revision: "Revisión", especialista: "Especialista", coordinacion: "Coordinación" };
   const ROL_AYUDA = {
@@ -517,7 +517,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     const counts = { todos: LISTA.length };
     LISTA.forEach((d) => { const e = estado(d); counts[e] = (counts[e] || 0) + 1; });
     const f = $("#filters"); f.textContent = "";
-    for (const k of ["todos", "pendiente", "actualizando", "aprobado", "en_espera", "rechazado", "publicado", "error"]) {
+    for (const k of ["todos", "pendiente", "actualizando", "aprobado", "a_mano", "en_espera", "rechazado", "publicado", "publicado_mano", "error"]) {
       if (k !== "todos" && !counts[k]) continue;
       const b = el("button", null, `${k === "todos" ? "Todos" : ESTADOS[k]} (${counts[k] || 0})`);
       b.type = "button"; b.setAttribute("aria-pressed", String(filtro === k));
@@ -552,6 +552,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     fillDetail();
     const box = $("#slides"); box.textContent = "";
     const reel = isReel(d);
+    prepararArchivos(d);
     $("#viewer-nav").hidden = reel;
     $("#viewer-hint").textContent = reel ? "Para cambiar la narración o una escena, déjalo en un comentario: se vuelve a generar el video." : "Para cambiar el texto de una lámina, déjalo en un comentario: se vuelve a generar la imagen.";
     if (reel) {
@@ -564,7 +565,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     for (let i = 0; i < d.n; i++) { const img = el("img"); img.src = media(d, `${pad(i + 1)}.jpg`); img.alt = (val(d, "alt") || [])[i] || `Lámina ${i + 1}`; box.append(img); }
     updatePos();
   }
-  const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó", verificar: "Revisó los datos", desverificar: "Quitó la revisión de datos" };
+  const ACCION = { guardar: "Guardó cambios", aprobar: "Aprobó", a_mano: "Aprobó para publicar a mano", ya_publicado: "Marcó como publicado a mano", espera: "Puso en espera", rechazar: "Rechazó", comentar: "Comentó", verificar: "Revisó los datos", desverificar: "Quitó la revisión de datos" };
   function fillDetail() {
     const d = cur, x = decOf(d), e = estado(d), p = POSTS[d.slug];
     $("#d-title").textContent = titleOf(d);
@@ -618,17 +619,21 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     $("#f-when").disabled = !programa || prop; $("#f-collab").disabled = !programa || prop;
     $("#f-comment").disabled = !puede("comentar");
     $("#f-comment").placeholder = puede("comentar") ? "Escribe un comentario o pide un cambio" : "Tu rol permite leer, no comentar";
-    $("#a-approve").disabled = $("#a-hold").disabled = $("#a-reject").disabled = !programa;
+    $("#a-approve").disabled = $("#a-hold").disabled = $("#a-reject").disabled = $("#a-manual").disabled = $("#a-done").disabled = !programa;
     $("#a-save").disabled = publicado && !puede("comentar") || !(editaTexto || programa || puede("comentar"));
     $("#a-save").textContent = editaTexto || programa ? "Guardar cambios" : "Guardar comentario";
     $("#a-verify").disabled = publicado;
     // una propuesta de serie no se aprueba ni se programa: solo se comenta
-    ["#a-approve", "#a-hold", "#a-reject"].forEach((q) => { $(q).hidden = prop || !puede("programar"); });
+    ["#a-approve", "#a-hold", "#a-reject", "#a-manual"].forEach((q) => { $(q).hidden = prop || !puede("programar"); });
+    $("#a-done").hidden = prop || !puede("programar") || e !== "a_mano";
+    $("#a-manual").textContent = e === "a_mano" ? "Guardar y mantener a mano" : "Aprobar para publicar a mano";
+    $("#manual-box").hidden = prop;
     ["#d-badge", "#f-when", 'label[for="f-when"]'].forEach((q) => { $(q).hidden = prop; });
     $("#a-approve").textContent = e === "aprobado" ? "Guardar y mantener aprobado" : "Aprobar y programar";
     if (publicado) msg("Esta publicación ya salió en Instagram: ya no se puede cambiar desde aquí.", "");
     else if (x.sync === "falla") msg("GitHub no terminó de actualizar la cola de publicación. Lo que se ve aquí puede no ser lo que se va a publicar: intenta de nuevo; si se repite, avisa a quien administra la página.", "err");
     else if (x.sync === "pendiente") msg("Actualizando la cola de publicación en GitHub. Tarda cerca de un minuto; esta pantalla se actualiza sola.", "");
+    else if (e === "a_mano") msg("Aprobado para publicar a mano: NO sale sola. Guarda el archivo en el celular, copia el texto, publícalo desde la app de Instagram y luego toca «Ya lo publiqué».", "");
     else if (e === "error") msg("No se pudo publicar. " + ((POSTS[d.slug] || {}).error || "") + " Corrige y vuelve a aprobar.", "err");
     count();
   }
@@ -682,18 +687,21 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
     }
     return out;
   }
-  const botones = () => ["#a-approve", "#a-save", "#a-hold", "#a-reject", "#a-verify"];
+  const DECIDE = ["aprobar", "a_mano", "ya_publicado", "espera", "rechazar"];
+  const botones = () => ["#a-approve", "#a-manual", "#a-done", "#a-save", "#a-hold", "#a-reject", "#a-verify"];
 
   async function act(kind) {
     const d = cur, f = readForm();
     if (d.propuesta && !["guardar", "comentar", "verificar", "quitar_verificacion"].includes(kind)) return;
     if (kind === "comentar" && !f.comment) return;
-    if (["guardar", "aprobar", "espera", "rechazar"].includes(kind) && !d.propuesta) {
+    if (["guardar", ...DECIDE].includes(kind) && !d.propuesta) {
       // guardar algo ya aprobado cambia lo que se va a publicar: se revisa igual que al aprobar
       const enCola = ["aprobado", "error"].includes(estado(d));
-      const probs = problems(f, kind === "aprobar" || (kind === "guardar" && enCola));
+      const probs = problems(f, ["aprobar", "a_mano"].includes(kind) || (kind === "guardar" && enCola));
       if (probs.length) return msg(probs.join(" "), "err");
     }
+    if (kind === "a_mano" && !confirm("No se publicará sola: alguien del equipo la sube desde la app de Instagram (con audio de moda, ubicación y Collab). Si estaba programada, se quita de la cola. ¿Seguir?")) return;
+    if (kind === "ya_publicado" && !confirm("¿Ya salió en Instagram? Se marca como publicada a mano.")) return;
     if (kind === "aprobar") {
       const late = f.publish_at <= nowQro();
       const sin = decOf(d).datos_verificados ? "" : "\n\nOjo: nadie ha revisado los datos de esta publicación.";
@@ -708,7 +716,7 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
       if (pendientes()) { clearTimeout(sondeo); sondeo = setTimeout(() => refresh(), 15000); }
       $("#f-comment").value = "";
       fillDetail();
-      msg(({ guardar: "Cambios guardados.", aprobar: `Aprobado: se publicará el ${fmt(f.publish_at)}.`, espera: "Puesto en espera: no se publicará hasta que alguien lo apruebe.", rechazar: "Rechazado: no se publicará.", comentar: "Comentario guardado.", verificar: "Listo: los datos quedaron marcados como revisados.", quitar_verificacion: "Se quitó la revisión de datos." })[kind] + (r.nota ? " Ojo: " + r.nota + "." : ""), "ok");
+      msg(({ guardar: "Cambios guardados.", aprobar: `Aprobado: se publicará el ${fmt(f.publish_at)}.`, espera: "Puesto en espera: no se publicará hasta que alguien lo apruebe.", a_mano: "Aprobado para publicar a mano: no saldrá sola.", ya_publicado: "Marcado como publicado a mano. ¡Gracias!", rechazar: "Rechazado: no se publicará.", comentar: "Comentario guardado.", verificar: "Listo: los datos quedaron marcados como revisados.", quitar_verificacion: "Se quitó la revisión de datos." })[kind] + (r.nota ? " Ojo: " + r.nota + "." : ""), "ok");
     } catch (e) {
       fillDetail();
       msg("No se guardó: " + e.message, "err");
@@ -717,6 +725,44 @@ import { GRUPOS, CLAVES, pinta, cambios, mismosCambios, revisa } from "./boletin
   $("#a-approve").addEventListener("click", () => act("aprobar"));
   $("#a-save").addEventListener("click", () => act(readForm().comment && !dirty() ? "comentar" : "guardar"));
   $("#a-hold").addEventListener("click", () => act("espera"));
+  $("#a-manual").addEventListener("click", () => act("a_mano"));
+  $("#a-done").addEventListener("click", () => act("ya_publicado"));
+
+  /* ---------- publicar a mano: guardar en el celular y copiar el texto ---------- */
+  // Los archivos se bajan al abrir el detalle: así, al tocar el botón, el menú de compartir del celular se abre
+  // de inmediato (iPhone no lo permite si antes hay que esperar una descarga).
+  let ARCH = null;
+  const nombreArchivo = (d, f) => `riovivo-${d.slug}${f === "v.mp4" ? ".mp4" : "-" + f}`;
+  function prepararArchivos(d) {
+    const fs = isReel(d) ? ["v.mp4"] : Array.from({ length: d.n }, (_, i) => `${pad(i + 1)}.jpg`);
+    const yo = ARCH = { d, fs, files: null };
+    $("#m-share").textContent = isReel(d) ? "Guardar el video en el celular" : `Guardar las ${d.n} imágenes en el celular`;
+    if (!(navigator.canShare && navigator.share)) return;
+    Promise.all(fs.map(async (f) => {
+      const r = await fetch(media(d, f), { credentials: "same-origin" });
+      if (!r.ok) throw new Error(r.status);
+      const b = await r.blob();
+      return new File([b], nombreArchivo(d, f), { type: f.endsWith(".mp4") ? "video/mp4" : "image/jpeg" });
+    })).then((files) => { if (ARCH === yo && navigator.canShare({ files })) yo.files = files; }).catch(() => {});
+  }
+  function bajar(d, fs) {
+    for (const f of fs) { const a = el("a"); a.href = media(d, f); a.download = nombreArchivo(d, f); document.body.append(a); a.click(); a.remove(); }
+  }
+  $("#m-share").addEventListener("click", async () => {
+    const a = ARCH; if (!a) return;
+    if (a.files) {
+      try { await navigator.share({ files: a.files }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    bajar(a.d, a.fs);
+    msg(isReel(a.d) ? "Descargando el video." : "Descargando las imágenes.", "ok");
+  });
+  $("#m-copy").addEventListener("click", async () => {
+    const t = $("#f-caption").value.trim(), c = readForm().collaborators;
+    try { await navigator.clipboard.writeText(t); }
+    catch { const ta = $("#f-caption"); ta.focus(); ta.select(); document.execCommand("copy"); }
+    msg("Texto copiado: pégalo en Instagram." + (c.length ? ` Invita como Collab a: ${c.map((x) => "@" + x).join(", ")}.` : ""), "ok");
+  });
   $("#a-reject").addEventListener("click", () => act("rechazar"));
   $("#a-verify").addEventListener("click", () => act(decOf(cur).datos_verificados ? "quitar_verificacion" : "verificar"));
   function dirty() {

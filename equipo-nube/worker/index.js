@@ -105,10 +105,15 @@ async function boletines(env) {
 // repositorio no la refleja, el estado es "pendiente"; si pasan 10 minutos, "falla" (y la página lo dice, para que nadie crea
 // que algo está en espera cuando en realidad se va a publicar, o al revés).
 const VENTANA = 10 * 60e3;
+// Estados que NO deben estar en la cola automática. "a_mano": aprobado, pero alguien lo publica desde la app de Instagram
+// (para ponerle audio de moda, ubicación, etc.); "publicado_mano": ya se publicó así.
+const FUERA_DE_COLA = ["en_espera", "rechazado", "a_mano", "publicado_mano"];
+const DECIDE = ["aprobar", "a_mano", "ya_publicado", "espera", "rechazar"];
+const ESTADO_DE = { aprobar: "aprobado", a_mano: "a_mano", ya_publicado: "publicado_mano", espera: "en_espera", rechazar: "rechazado" };
 export function sincronia(slug, x, posts) {
   if (!x || !x.estado) return undefined;
   const post = posts[slug], enCola = !!post && post.status !== "published", edad = Date.now() - Date.parse(x.actualizado || 0);
-  const desfase = (x.estado === "aprobado" && !post) || (["en_espera", "rechazado"].includes(x.estado) && enCola);
+  const desfase = (x.estado === "aprobado" && !post) || (FUERA_DE_COLA.includes(x.estado) && enCola);
   return desfase ? (edad < VENTANA ? "pendiente" : "falla") : undefined;
 }
 
@@ -155,7 +160,7 @@ async function media(request, env, id, file) {
 }
 
 /* ---------- acciones sobre un borrador ---------- */
-const VERBO = { guardar: "Guarda cambios en", aprobar: "Aprueba", espera: "Pone en espera", rechazar: "Rechaza", comentar: "Comenta", verificar: "Verifica los datos de", quitar_verificacion: "Quita la verificación de datos de" };
+const VERBO = { guardar: "Guarda cambios en", aprobar: "Aprueba", espera: "Pone en espera", rechazar: "Rechaza", a_mano: "Aprueba para publicar a mano", ya_publicado: "Marca como publicada a mano", comentar: "Comenta", verificar: "Verifica los datos de", quitar_verificacion: "Quita la verificación de datos de" };
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function accion(request, env, p, id) {
@@ -189,11 +194,11 @@ async function accion(request, env, p, id) {
   if (comentario) exige(p, "comentar");
   if (kind === "comentar") { exige(p, "comentar"); if (!comentario) throw new Rechazo(400, "El comentario está vacío."); }
   if (kind === "verificar" || kind === "quitar_verificacion") exige(p, "verificar_datos");
-  if (["aprobar", "espera", "rechazar"].includes(kind)) exige(p, "programar");
+  if (DECIDE.includes(kind)) exige(p, "programar");
   if (kind === "guardar" && !p.permisos.includes("editar_texto") && !p.permisos.includes("programar")) throw new Rechazo(403, "Tu rol no permite hacer esto.");
   const textoCambia = !igual(f.caption, efectivo.caption) || !igual(f.alt, efectivo.alt);
   const planCambia = !igual(f.publish_at, efectivo.publish_at) || !igual(f.collaborators, efectivo.collaborators);
-  if (["guardar", "aprobar", "espera", "rechazar"].includes(kind)) {
+  if (["guardar", ...DECIDE].includes(kind)) {
     if (textoCambia) exige(p, "editar_texto");
     if (planCambia) exige(p, "programar");
   } else if (textoCambia || planCambia) {
@@ -203,28 +208,28 @@ async function accion(request, env, p, id) {
   if (d.propuesta && !["guardar", "comentar", "verificar", "quitar_verificacion"].includes(kind)) throw new Rechazo(400, "Una propuesta de serie no se aprueba ni se programa.");
 
   // Comentar o revisar datos no toca la cola: funciona aunque GitHub no conteste. Lo demás necesita el estado al momento.
-  const afectaCola = ["aprobar", "espera", "rechazar", "guardar"].includes(kind);
+  const afectaCola = ["guardar", ...DECIDE].includes(kind);
   const posts = afectaCola ? await estadoPosts(env, { fresco: true }) : await estadoPosts(env).catch(() => ({}));
   const post = posts[d.slug];
   if (post && post.status === "published" && !["comentar"].includes(kind)) throw new Rechazo(409, "Ya se publicó en Instagram; no se puede cambiar.");
   const enCola = !!post && post.status !== "published";
-  const editando = ["guardar", "aprobar", "espera", "rechazar"].includes(kind);
+  const editando = ["guardar", ...DECIDE].includes(kind);
   if (editando && !d.propuesta) {
-    const probs = problemas(f, kind === "aprobar" || (kind === "guardar" && enCola));
+    const probs = problemas(f, ["aprobar", "a_mano"].includes(kind) || (kind === "guardar" && enCola));
     if (probs.length) throw new Rechazo(400, probs.join(" "));
   }
 
   // 1) Pedirle a GitHub que escriba o quite la carpeta en posts/ (si falla, no se guarda ninguna decisión a medias).
   //    El flujo tarda ~1 minuto; mientras tanto la página muestra "Programando…" (ver estadoSync).
   const escribe = !d.propuesta && (kind === "aprobar" || (kind === "guardar" && enCola));
-  if (escribe || (enCola && (kind === "espera" || kind === "rechazar"))) {
+  if (escribe || (enCola && DECIDE.includes(kind) && kind !== "aprobar")) {
     await despachar(env, { op: escribe ? "aprobar" : "quitar", id, slug: d.slug, kind: d.kind, n: d.n, publish_at: f.publish_at, caption: f.caption, alt: f.alt, collaborators: f.collaborators });
   }
 
   // 2) Decisión, comentario e historial en D1
   const t = ahora();
   const nuevo = {
-    estado: kind === "aprobar" ? "aprobado" : kind === "espera" ? "en_espera" : kind === "rechazar" ? "rechazado" : x.estado ?? null,
+    estado: ESTADO_DE[kind] ?? x.estado ?? null,
     caption: igual(f.caption, base.caption) ? null : f.caption, publish_at: igual(f.publish_at, base.publish_at) ? null : f.publish_at,
     collaborators: igual(f.collaborators, base.collaborators) ? null : JSON.stringify(f.collaborators), alt: igual(f.alt, base.alt) ? null : JSON.stringify(f.alt),
     verificado_por: x.verificado_por ?? null, verificado_en: x.verificado_en ?? null,
