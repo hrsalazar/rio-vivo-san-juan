@@ -5,7 +5,7 @@
 import { Rechazo, exige } from "./auth.js";
 import { json, ahora, parse, hashtags, MAX_TAGS } from "./util.js";
 
-export const MODELO_POR_DEFECTO = "anthropic/claude-sonnet-5.5";
+export const MODELO_POR_DEFECTO = "anthropic/claude-haiku-5.5";
 export const LIMITE_PERSONA = 15; // revisiones por persona cada 24 horas
 export const LIMITE_TOTAL = 60;   // revisiones de todo el equipo cada 24 horas
 const URL_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions";

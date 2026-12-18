@@ -36,4 +36,4 @@ CF_ACCOUNT_ID = "7c862b13e221787fefaa7ea2fbc2c09b"
 GITHUB_OWNER = "hrsalazar"
 GITHUB_REPO = "rio-vivo-san-juan"
 GITHUB_BRANCH = "main"           # para pruebas: "prueba-equipo" (ahí no se publica nada)
-OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"   # modelo de «Revisar comentarios con IA»; cámbialo aquí por otro de openrouter.ai/models
+OPENROUTER_MODEL = "anthropic/claude-haiku-5.5"   # modelo de «Revisar comentarios con IA»; cámbialo aquí por otro de openrouter.ai/models
