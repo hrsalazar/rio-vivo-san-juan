@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-18",
-  "last_shortcode": "DhGWTCNGCy9",
+  "last_checked": "2026-12-21",
+  "last_shortcode": "DhLiQm0jYYD",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhLiQm0jYYD",
+      "url": "https://www.instagram.com/p/DhLiQm0jYYD/",
+      "type": "post",
+      "date": "2026-12-20",
+      "title": "Tequisquiapan puede quedarse sin manantiales.",
+      "excerpt": "La CONAGUA advierte un riesgo severo de que desaparezcan. Cada año, al acuífero de Tequis le faltan 5.15 millones de metros cúbicos: se saca más agua de la que la lluvia alcanza a recargar (ADN40, 25 sep 2026, con datos de la CONAGUA)…",
+      "image": "img/ig/DhLiQm0jYYD.jpg"
+    },
     {
       "shortcode": "DhGWTCNGCy9",
       "url": "https://www.instagram.com/p/DhGWTCNGCy9/",
@@ -118,15 +127,6 @@
       "title": "¡Victoria ciudadana y ambiental para Tequisquiapan!",
       "excerpt": "El pasado 26 de agosto marcamos un precedente histórico gracias a la fuerza de la gente organizada.",
       "image": "img/ig/Dcqu-94yoHo.jpg"
-    },
-    {
-      "shortcode": "Dcm4Hu8jctG",
-      "url": "https://www.instagram.com/p/Dcm4Hu8jctG/",
-      "type": "post",
-      "date": "2026-08-29",
-      "title": "¡Jornada de Limpieza Mensual en el Río San Juan!",
-      "excerpt": "¡Te invitamos a ser parte de este gran esfuerzo colectivo! Únete a nosotros en la novena jornada de limpieza para cuidar y preservar nuestro valioso ecosistema. Fecha: Domingo 30 de Agosto Hora: 9:00 AM a 11:00 AM Punto de Encuentro…",
-      "image": "img/ig/Dcm4Hu8jctG.jpg"
     }
   ]
 }
