@@ -18,5 +18,15 @@
   "likes_7d": 0,
   "comments_7d": 0,
   "goal": 1000
+ },
+ {
+  "date": "2026-12-21",
+  "followers": 509,
+  "gain": 13,
+  "media_count": 178,
+  "posts_7d": 3,
+  "likes_7d": 157,
+  "comments_7d": 12,
+  "goal": 1000
  }
 ]
