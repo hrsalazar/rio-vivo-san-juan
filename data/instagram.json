@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-21",
-  "last_shortcode": "DhLiQm0jYYD",
+  "last_checked": "2026-12-23",
+  "last_shortcode": "DhRZoSOj2mw",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhRZoSOj2mw",
+      "url": "https://www.instagram.com/p/DhRZoSOj2mw/",
+      "type": "post",
+      "date": "2026-12-23",
+      "title": "El aceite de los buñuelos no va al drenaje",
+      "excerpt": "Diciembre es temporada de cocinar en grande: buñuelos, cenas con la familia y recalentados. Y también la temporada en que más aceite se va por el fregadero. Según la UNAM, un litro de aceite de cocina mal desechado puede contaminar hasta…",
+      "image": "img/ig/DhRZoSOj2mw.jpg"
+    },
     {
       "shortcode": "DhLiQm0jYYD",
       "url": "https://www.instagram.com/p/DhLiQm0jYYD/",
@@ -118,15 +127,6 @@
       "title": "400 kg menos en las riberas",
       "excerpt": "La limpieza sola es una carrera contra el tiempo. Pedimos al municipio contenedores estratégicos y señalética ambiental para que locales y visitantes puedan hacer lo correcto.",
       "image": "img/ig/DcuXLFLywCJ.jpg"
-    },
-    {
-      "shortcode": "Dcqu-94yoHo",
-      "url": "https://www.instagram.com/reel/Dcqu-94yoHo/",
-      "type": "reel",
-      "date": "2026-08-30",
-      "title": "¡Victoria ciudadana y ambiental para Tequisquiapan!",
-      "excerpt": "El pasado 26 de agosto marcamos un precedente histórico gracias a la fuerza de la gente organizada.",
-      "image": "img/ig/Dcqu-94yoHo.jpg"
     }
   ]
 }
