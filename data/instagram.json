@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-23",
-  "last_shortcode": "DhRZoSOj2mw",
+  "last_checked": "2026-12-24",
+  "last_shortcode": "DhT-SCwiHsL",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,24 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhT-SCwiHsL",
+      "url": "https://www.instagram.com/reel/DhT-SCwiHsL/",
+      "type": "reel",
+      "date": "2026-12-24",
+      "title": "Tequisquiapan puede quedarse sin manantiales",
+      "excerpt": "La CONAGUA advierte un riesgo severo de que desaparezcan. Cada año, al acuífero de Tequis le faltan 5.15 millones de metros cúbicos de agua: unas 2,000 albercas olímpicas que no se reponen. Hace 50 años, el promedio de profundidad en la…",
+      "image": "img/ig/DhT-SCwiHsL.jpg"
+    },
+    {
+      "shortcode": "DhTgx7nhb5N",
+      "url": "https://www.instagram.com/reel/DhTgx7nhb5N/",
+      "type": "reel",
+      "date": "2026-12-23",
+      "title": "Toda jornada tiene a alguien así No cargó ni una bolsa…",
+      "excerpt": "Empleado del mes, sin discusión ¿A quién conoces que \"ayuda\" igualito? Etiquétalo Próxima jornada: domingo 31 de enero, 9:00, Puente de la Democracia, Tequisquiapan. Lleva calzado cerrado, guantes, gorra y tu botella con agua…",
+      "image": "img/ig/DhTgx7nhb5N.jpg"
+    },
     {
       "shortcode": "DhRZoSOj2mw",
       "url": "https://www.instagram.com/p/DhRZoSOj2mw/",
@@ -109,24 +127,6 @@
       "title": "Ya viene la Jornada mensual de limpieza del río San Juan.",
       "excerpt": "El día de convivencia entre amigos y amigas, personas de Tequisquiapan y municipios vecinos de Tequisquiapan, colaboramos para mantener la belleza de los espacios naturales. La cita, domingo 27 de septiembre, 9 am en el conocido Puente de…",
       "image": "img/ig/DdrXvGIFkHI.jpg"
-    },
-    {
-      "shortcode": "DczT6QSSvW9",
-      "url": "https://www.instagram.com/reel/DczT6QSSvW9/",
-      "type": "reel",
-      "date": "2026-09-02",
-      "title": "Acompáñenos a ver esta nueva historia",
-      "excerpt": "Jornada mensual de limpieza del río San Juan. Disfrutamos más en espacios limpios y cuidados, pero esa es una labor de todas y todos. Cuidemos Tequis en comunidad, si visitas o pasas por cualquier lugar, deja tu huella positiva, dejándolo…",
-      "image": "img/ig/DczT6QSSvW9.jpg"
-    },
-    {
-      "shortcode": "DcuXLFLywCJ",
-      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DcuXLFLywCJ/",
-      "type": "reel",
-      "date": "2026-08-31",
-      "title": "400 kg menos en las riberas",
-      "excerpt": "La limpieza sola es una carrera contra el tiempo. Pedimos al municipio contenedores estratégicos y señalética ambiental para que locales y visitantes puedan hacer lo correcto.",
-      "image": "img/ig/DcuXLFLywCJ.jpg"
     }
   ]
 }

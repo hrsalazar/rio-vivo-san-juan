@@ -1702,6 +1702,39 @@
     1
    ]
   },
+  "17962967520317772": {
+   "dia": "miércoles",
+   "fecha": "2026-12-23 19:01",
+   "formato": "reel",
+   "hashtags": [
+    "#cuidemoselagua",
+    "#pueblosmágicosdeméxico",
+    "#ríovivosanjuan",
+    "#tequisquiapan",
+    "#yosoyrío"
+   ],
+   "hora": "noche (18–21)",
+   "largo": "largo (>1000)",
+   "link": "https://www.instagram.com/reel/DhT-SCwiHsL/",
+   "menciones": [],
+   "pregunta": false,
+   "primera": "Tequisquiapan puede quedarse sin manantiales 💧",
+   "snaps": {
+    "2026-12-24": [
+     12,
+     0
+    ]
+   },
+   "t": "2026-12-24T01:01:03+0000",
+   "temas": [
+    "agua"
+   ],
+   "tipo": "VIDEO",
+   "total": [
+    12,
+    0
+   ]
+  },
   "17963727075151947": {
    "dia": "viernes",
    "fecha": "2026-07-31 19:41",
@@ -4694,6 +4727,10 @@
     "2026-12-23": [
      16,
      2
+    ],
+    "2026-12-24": [
+     16,
+     2
     ]
    },
    "t": "2026-11-30T20:39:08+0000",
@@ -5112,7 +5149,7 @@
    ],
    "tipo": "VIDEO",
    "total": [
-    144,
+    145,
     10
    ]
   },
@@ -5170,15 +5207,20 @@
     "2026-12-23": [
      10,
      2
+    ],
+    "2026-12-24": [
+     13,
+     2
     ]
    },
    "t": "2026-12-23T01:01:55+0000",
    "temas": [
-    "agua"
+    "agua",
+    "comunidad"
    ],
    "tipo": "CAROUSEL_ALBUM",
    "total": [
-    10,
+    13,
     2
    ]
   },
@@ -5340,6 +5382,10 @@
     "2026-12-23": [
      80,
      0
+    ],
+    "2026-12-24": [
+     82,
+     0
     ]
    },
    "t": "2026-12-20T18:21:52+0000",
@@ -5348,7 +5394,7 @@
    ],
    "tipo": "CAROUSEL_ALBUM",
    "total": [
-    80,
+    82,
     0
    ]
   },
@@ -5464,6 +5510,10 @@
     "2026-12-23": [
      46,
      7
+    ],
+    "2026-12-24": [
+     47,
+     7
     ]
    },
    "t": "2026-12-18T18:01:09+0000",
@@ -5474,8 +5524,41 @@
    ],
    "tipo": "CAROUSEL_ALBUM",
    "total": [
-    46,
+    47,
     7
+   ]
+  },
+  "18143634268650917": {
+   "dia": "miércoles",
+   "fecha": "2026-12-23 14:42",
+   "formato": "reel",
+   "hashtags": [
+    "#perritos",
+    "#riovivosanjuan",
+    "#tequisquiapan",
+    "#voluntariado",
+    "#yosoyrio"
+   ],
+   "hora": "mediodía (12–15)",
+   "largo": "medio (400–1000)",
+   "link": "https://www.instagram.com/reel/DhTgx7nhb5N/",
+   "menciones": [],
+   "pregunta": false,
+   "primera": "Toda jornada tiene a alguien así 🐕",
+   "snaps": {
+    "2026-12-24": [
+     10,
+     1
+    ]
+   },
+   "t": "2026-12-23T20:42:59+0000",
+   "temas": [
+    "jornada"
+   ],
+   "tipo": "VIDEO",
+   "total": [
+    10,
+    1
    ]
   },
   "18145454248496204": {
@@ -5584,6 +5667,10 @@
     "2026-12-23": [
      76,
      6
+    ],
+    "2026-12-24": [
+     76,
+     6
     ]
    },
    "t": "2026-12-16T01:52:06+0000",
@@ -5687,6 +5774,10 @@
      1
     ],
     "2026-12-23": [
+     17,
+     1
+    ],
+    "2026-12-24": [
      17,
      1
     ]
@@ -6554,6 +6645,7 @@
   "2026-12-20": 507,
   "2026-12-21": 509,
   "2026-12-22": 510,
-  "2026-12-23": 513
+  "2026-12-23": 513,
+  "2026-12-24": 516
  }
 }
