@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-24",
-  "last_shortcode": "DhT-SCwiHsL",
+  "last_checked": "2026-12-26",
+  "last_shortcode": "Dha8uRwj3e7",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "Dha8uRwj3e7",
+      "url": "https://www.instagram.com/p/Dha8uRwj3e7/",
+      "type": "post",
+      "date": "2026-12-26",
+      "title": "Reto de vacaciones: dibuja el río San Juan que quieres",
+      "excerpt": "Invita a tus hijas, hijos, sobrinos o alumnos (de 4 a 14 años) a dibujar cómo sueñan el río: con agua limpia, peces, ahuehuetes, gente nadando… la imaginación manda. Cómo participar: 1. Toma una foto del dibujo (solo del dibujo, sin la…",
+      "image": "img/ig/Dha8uRwj3e7.jpg"
+    },
     {
       "shortcode": "DhT-SCwiHsL",
       "url": "https://www.instagram.com/reel/DhT-SCwiHsL/",
@@ -118,15 +127,6 @@
       "title": "Casi una tonelada en la 10.ª jornada",
       "excerpt": "Retiramos residuos de la zona de inundación y recarga que abastece los pozos del río. No es botadero: si ves a alguien tirando cascajo o basura, llama al 911 y compártenos la evidencia.",
       "image": null
-    },
-    {
-      "shortcode": "DdrXvGIFkHI",
-      "url": "https://www.instagram.com/p/DdrXvGIFkHI/",
-      "type": "post",
-      "date": "2026-09-24",
-      "title": "Ya viene la Jornada mensual de limpieza del río San Juan.",
-      "excerpt": "El día de convivencia entre amigos y amigas, personas de Tequisquiapan y municipios vecinos de Tequisquiapan, colaboramos para mantener la belleza de los espacios naturales. La cita, domingo 27 de septiembre, 9 am en el conocido Puente de…",
-      "image": "img/ig/DdrXvGIFkHI.jpg"
     }
   ]
 }
