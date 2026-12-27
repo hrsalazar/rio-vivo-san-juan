@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-26",
-  "last_shortcode": "Dha8uRwj3e7",
+  "last_checked": "2026-12-27",
+  "last_shortcode": "DhdhZVpRdJN",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhdhZVpRdJN",
+      "url": "https://www.instagram.com/reel/DhdhZVpRdJN/",
+      "type": "reel",
+      "date": "2026-12-27",
+      "title": "¿Vienes a Tequis estas vacaciones? El río también es…",
+      "excerpt": "5 gestos para disfrutarlo y cuidarlo: llévate tu basura, trae tu termo y tu bolsa, báñate rápido, deja solo huellas en la ribera y compra local. Reto: tu foto con el río desde el Puente Juárez con Etiquétanos y la compartimos. ¿Tienes…",
+      "image": "img/ig/DhdhZVpRdJN.jpg"
+    },
     {
       "shortcode": "Dha8uRwj3e7",
       "url": "https://www.instagram.com/p/Dha8uRwj3e7/",
@@ -118,15 +127,6 @@
       "title": "11.ª jornada mensual de limpieza",
       "excerpt": "Un día de convivencia para caminar el río, apreciarlo y darle una manita. Lleva calzado cerrado, guantes, sombrero y agua. Al final, las tradicionales dobladitas de Doña Lupita.",
       "image": "img/ig/DexVqeSFsQ7.jpg"
-    },
-    {
-      "shortcode": "Dd2cAOXhHhb",
-      "url": "https://www.instagram.com/riovivo.sanjuan/reel/Dd2cAOXhHhb/",
-      "type": "reel",
-      "date": "2026-09-28",
-      "title": "Casi una tonelada en la 10.ª jornada",
-      "excerpt": "Retiramos residuos de la zona de inundación y recarga que abastece los pozos del río. No es botadero: si ves a alguien tirando cascajo o basura, llama al 911 y compártenos la evidencia.",
-      "image": null
     }
   ]
 }
