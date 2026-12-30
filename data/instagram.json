@@ -2,8 +2,8 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-27",
-  "last_shortcode": "DhdhZVpRdJN",
+  "last_checked": "2026-12-30",
+  "last_shortcode": "DhjbN_fmwWp",
   "stats": {
     "as_of": "2026-12-11",
     "cleanups": 12,
@@ -20,6 +20,15 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhjbN_fmwWp",
+      "url": "https://www.instagram.com/p/DhjbN_fmwWp/",
+      "type": "post",
+      "date": "2026-12-30",
+      "title": "Así fue 2026 en el río San Juan.",
+      "excerpt": "Un año de jornadas cada mes, el tercer Festival ¡Vive! Río San Juan, inventario de ahuehuetes en la ribera, un predio inundable junto al río que vuelve a ser área verde, la PROFEPA actuando sobre el relleno sanitario y nuestra voz en los…",
+      "image": "img/ig/DhjbN_fmwWp.jpg"
+    },
     {
       "shortcode": "DhdhZVpRdJN",
       "url": "https://www.instagram.com/reel/DhdhZVpRdJN/",
@@ -118,15 +127,6 @@
       "title": "¿Qué sabes del Libramiento Metropolitano?",
       "excerpt": "Vecinas y vecinos de Tequisquiapan entregaron al Ayuntamiento una petición formal de información, con más de 250 firmas, sobre la autopista que cruzaría zonas cerriles con gran biodiversidad.",
       "image": null
-    },
-    {
-      "shortcode": "DexVqeSFsQ7",
-      "url": "https://www.instagram.com/riovivo.sanjuan/p/DexVqeSFsQ7/",
-      "type": "post",
-      "date": "2026-10-21",
-      "title": "11.ª jornada mensual de limpieza",
-      "excerpt": "Un día de convivencia para caminar el río, apreciarlo y darle una manita. Lleva calzado cerrado, guantes, sombrero y agua. Al final, las tradicionales dobladitas de Doña Lupita.",
-      "image": "img/ig/DexVqeSFsQ7.jpg"
     }
   ]
 }
