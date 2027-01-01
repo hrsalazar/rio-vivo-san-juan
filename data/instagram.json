@@ -2,15 +2,14 @@
   "account": "riovivo.sanjuan",
   "profile_url": "https://www.instagram.com/riovivo.sanjuan/",
   "threads_url": "https://www.threads.com/@riovivo.sanjuan",
-  "last_checked": "2026-12-30",
-  "last_shortcode": "DhjbN_fmwWp",
+  "last_checked": "2027-01-01",
+  "last_shortcode": "DhqZY-ev475",
   "stats": {
-    "as_of": "2026-12-11",
+    "as_of": "2027-01-01",
     "cleanups": 12,
-    "participants": "~300",
-    "tonnes": 8,
-    "source_url": null,
-    "source": "equipo"
+    "participants": "300",
+    "tonnes": 8.0,
+    "source_url": "https://www.instagram.com/reel/DhqZY-ev475/"
   },
   "next_cleanup": {
     "date": null,
@@ -20,6 +19,24 @@
     "source_url": null
   },
   "posts": [
+    {
+      "shortcode": "DhqZY-ev475",
+      "url": "https://www.instagram.com/reel/DhqZY-ev475/",
+      "type": "reel",
+      "date": "2027-01-01",
+      "title": "Así fue 2026 en el río San Juan",
+      "excerpt": "12 jornadas, cerca de 300 personas y 8 toneladas de basura fuera del río. Un festival, ahuehuetes nuevos, un predio que vuelve a ser área verde y nuestra voz en la nueva Ley de Aguas. Nada de esto lo hizo una sola persona. Gracias. En…",
+      "image": "img/ig/DhqZY-ev475.jpg"
+    },
+    {
+      "shortcode": "DhoNLInKFjF",
+      "url": "https://www.instagram.com/reel/DhoNLInKFjF/",
+      "type": "reel",
+      "date": "2026-12-31",
+      "title": "El aceite de los buñuelos no va al drenaje",
+      "excerpt": "Según la UNAM, un litro de aceite mal desechado puede contaminar hasta 40 mil litros de agua. Y lo que va al drenaje llega al río. 1. Déjalo enfriar. 2. Guárdalo en una botella bien cerrada. 3. Entrega la botella cerrada con tu basura. 4…",
+      "image": "img/ig/DhoNLInKFjF.jpg"
+    },
     {
       "shortcode": "DhjbN_fmwWp",
       "url": "https://www.instagram.com/p/DhjbN_fmwWp/",
@@ -109,24 +126,6 @@
       "title": "Llegamos al punto cero",
       "excerpt": "La PROFEPA ordenó la clausura parcial y temporal de la fosa de lixiviados del relleno sanitario. Si lo tiramos mezclado es basura; si lo separamos, es un recurso. Separa, reutiliza y composta desde casa.",
       "image": "img/ig/DgYR9RrPuVs.jpg"
-    },
-    {
-      "shortcode": "DgG4FW6xoMR",
-      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DgG4FW6xoMR/",
-      "type": "reel",
-      "date": "2026-11-23",
-      "title": "Un año de jornadas de limpieza",
-      "excerpt": "12 jornadas, unas 300 personas y 8 toneladas de residuos retirados del Río San Juan. Celebramos el primer aniversario con la 12.ª jornada.",
-      "image": null
-    },
-    {
-      "shortcode": "DfZ55VvRoSN",
-      "url": "https://www.instagram.com/riovivo.sanjuan/reel/DfZ55VvRoSN/",
-      "type": "reel",
-      "date": "2026-11-06",
-      "title": "¿Qué sabes del Libramiento Metropolitano?",
-      "excerpt": "Vecinas y vecinos de Tequisquiapan entregaron al Ayuntamiento una petición formal de información, con más de 250 firmas, sobre la autopista que cruzaría zonas cerriles con gran biodiversidad.",
-      "image": null
     }
   ]
 }
